@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg0: #f3efe6;
+  --bg1: #e7edf2;
+  --ink: #1c2430;
+  --muted: #5b6775;
+  --panel: #fffdf8;
+  --line: #d7dde5;
+  --accent: #c45c26;
+  --accent-ink: #fff8f2;
+  --steel: #2f4a63;
+}
+
+body {
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #f7e7d4 0%, transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, #d9e5ef 0%, transparent 50%),
+    linear-gradient(180deg, var(--bg0), var(--bg1));
+  min-height: 100vh;
+  font-family: var(--font-body), "Segoe UI", sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+}
+
+.panel {
+  @apply rounded-xl border bg-[var(--panel)] p-4 shadow-sm;
+}
+
+.nav-link {
+  @apply whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-white hover:text-[var(--ink)];
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-ink)] shadow-sm transition hover:brightness-105;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center rounded-lg border border-[var(--line)] bg-white px-4 py-2 text-sm font-medium text-[var(--ink)] transition hover:bg-slate-50;
+}
+
+.field {
+  @apply w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-[var(--ink)] outline-none ring-[var(--steel)] focus:ring-2;
+}
+
+.table {
+  @apply w-full text-left text-sm;
+}
+
+.table th {
+  @apply border-b border-[var(--line)] pb-2 font-medium text-[var(--muted)];
+}
+
+.table td {
+  @apply border-b border-slate-200 py-2 align-top;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: 64px repeat(var(--cols, 1), minmax(140px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.cal-cell {
+  background: var(--panel);
+  min-height: 48px;
+  padding: 4px;
+}
+
+.appt {
+  @apply mb-1 rounded-md px-2 py-1 text-xs leading-snug;
+}
+
+.appt-annahme { @apply bg-sky-100 text-sky-950; }
+.appt-arbeit { @apply bg-orange-100 text-orange-950; }
+.appt-abholung { @apply bg-emerald-100 text-emerald-950; }
+.appt-probefahrt { @apply bg-violet-100 text-violet-950; }
+.appt-aufbereitung { @apply bg-stone-200 text-stone-950; }
+.appt-conflict { @apply ring-2 ring-rose-500; }
+.appt-risk { @apply ring-2 ring-amber-500; }

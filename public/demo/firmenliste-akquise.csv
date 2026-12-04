@@ -1,0 +1,6 @@
+Firma,Vorname,Nachname,E-Mail,Telefon,Branche,Bedarf,Quelle,Prioritaet,Ort,Strasse,PLZ,Funktion
+Aargau Bau AG,Tom,Hug,tom.hug@aargau-bau.example.ch,+41 56 400 10 10,Bau,Flottenservice,Excel-Import Demo,hoch,Baden,Industriestrasse 1,5400,Einkauf
+Seetal Gastro GmbH,Lia,Roth,lia.roth@seetal-gastro.example.ch,+41 56 400 20 20,Gastro,Service + Radwechsel,Messe Demo,mittel,Lenzburg,Hauptstrasse 12,5600,Betriebsleitung
+Neu Logistik West AG,Sam,Berger,sam.berger@neu-logistik.example.ch,+41 56 400 30 30,Logistik,Service Sprinter,Excel-Import Demo,hoch,Wohlen,Bahnweg 3,5610,Flotte
+Mellingen Logistik AG,Eva,Steiner,flotte@mellingen-logistik.ch,+41 56 987 65 43,Logistik,Flottenservice,Excel-Import Demo,mittel,Mellingen,Industriepark 2,5507,Flottenleitung
+CleanCare AG,Nina,Graf,nina.graf@cleancare.example.ch,+41 56 400 40 40,Dienstleistung,Radwechsel,Excel-Import Demo,niedrig,Brugg,Seeweg 9,5200,Admin

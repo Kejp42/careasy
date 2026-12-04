@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  <rect width="640" height="400" fill="#f3f5f7"/>
+  <rect x="24" y="24" width="592" height="352" rx="12" fill="#fff" stroke="#c5ccd3"/>
+  <text x="48" y="70" font-family="sans-serif" font-size="18" fill="#333">Fahrzeugausweis (Demo)</text>
+  <text x="48" y="120" font-family="sans-serif" font-size="14" fill="#555">Marke: VW</text>
+  <text x="48" y="150" font-family="sans-serif" font-size="14" fill="#555">Typ: Golf</text>
+  <text x="48" y="180" font-family="sans-serif" font-size="14" fill="#555">Kennzeichen: AG 123456</text>
+  <text x="48" y="210" font-family="sans-serif" font-size="14" fill="#555">VIN: WVWZZZ1KZHW123456</text>
+  <text x="48" y="240" font-family="sans-serif" font-size="14" fill="#555">Stammnummer: 123.456.789</text>
+  <text x="48" y="270" font-family="sans-serif" font-size="14" fill="#555">1. Inverkehrssetzung: 15.03.2018</text>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  <rect width="640" height="400" fill="#eef3f0"/>
+  <rect x="120" y="80" width="280" height="240" rx="16" fill="#f4f6f8" stroke="#8a93a0"/>
+  <circle cx="360" cy="200" r="14" fill="#666"/>
+  <text x="40" y="40" font-family="Georgia, serif" font-size="22" fill="#222">Nachher – linke Vordertür</text>
+  <text x="40" y="68" font-family="sans-serif" font-size="14" fill="#2f6b4f">Gerichtet und lackiert</text>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3d4f5f"/><stop offset="100%" stop-color="#1f2a33"/></linearGradient></defs>
+  <rect width="640" height="400" fill="url(#g)"/>
+  <rect x="90" y="170" width="460" height="90" rx="28" fill="#8a96a1"/>
+  <rect x="160" y="120" width="280" height="70" rx="20" fill="#a7b1ba"/>
+  <circle cx="190" cy="270" r="38" fill="#222"/><circle cx="450" cy="270" r="38" fill="#222"/>
+  <circle cx="190" cy="270" r="16" fill="#777"/><circle cx="450" cy="270" r="16" fill="#777"/>
+  <text x="40" y="48" fill="#e8eef2" font-family="Georgia, serif" font-size="28">Skoda Octavia Combi</text>
+  <text x="40" y="78" fill="#b7c4ce" font-family="sans-serif" font-size="16">Bestand · AG 450122</text>
+</svg>
