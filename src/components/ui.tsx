@@ -12,7 +12,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">
+        <h2 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
           {title}
         </h2>
         {subtitle ? (
@@ -28,24 +28,20 @@ export function Panel({
   title,
   children,
   tone = "default",
+  action,
 }: {
   title: string;
   children: React.ReactNode;
   tone?: "default" | "warn" | "ok" | "danger";
+  action?: React.ReactNode;
 }) {
-  const toneClass =
-    tone === "warn"
-      ? "border-amber-300/70"
-      : tone === "ok"
-        ? "border-emerald-300/70"
-        : tone === "danger"
-          ? "border-rose-300/70"
-          : "border-[var(--line)]";
+  void tone;
   return (
-    <section className={`panel ${toneClass}`}>
-      <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
-        {title}
-      </h3>
+    <section className="panel">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <h3 className="text-base font-semibold text-[var(--ink)]">{title}</h3>
+        {action}
+      </div>
       {children}
     </section>
   );
@@ -55,19 +51,15 @@ export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-[var(--muted)]">{children}</p>;
 }
 
-export function StatusBadge({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "warn" | "ok" | "danger" | "info" }) {
-  const map = {
-    neutral: "bg-slate-100 text-slate-700",
-    warn: "bg-amber-100 text-amber-900",
-    ok: "bg-emerald-100 text-emerald-900",
-    danger: "bg-rose-100 text-rose-900",
-    info: "bg-sky-100 text-sky-900",
-  };
-  return (
-    <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-medium ${map[tone]}`}>
-      {children}
-    </span>
-  );
+export function StatusBadge({
+  children,
+  tone = "neutral",
+}: {
+  children: React.ReactNode;
+  tone?: "neutral" | "warn" | "ok" | "danger" | "info";
+}) {
+  void tone;
+  return <span className="status-chip">{children}</span>;
 }
 
 export function PrimaryLink({

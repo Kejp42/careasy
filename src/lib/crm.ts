@@ -1,14 +1,32 @@
 export const LEAD_STATUS_LABELS: Record<string, string> = {
-  neu: "Neu",
-  entwurf: "Entwurf",
-  gesendet: "Gesendet",
+  neu: "Mail vorbereiten",
+  entwurf: "Entwurf bereit",
+  gesendet: "Kontaktiert",
   antwort_offen: "Antwort offen",
-  rueckfrage: "Rückfrage",
-  interesse: "Interesse",
+  rueckfrage: "Nachfassen",
+  interesse: "Antwort da",
   absage: "Absage",
   zusage: "Zusage",
   geschlossen: "Geschlossen",
 };
+
+/** CTA-Text für Heute / Listen */
+export function akquiseActionLabel(status: string): string {
+  switch (status) {
+    case "neu":
+      return "Mail vorbereiten";
+    case "entwurf":
+      return "Entwurf öffnen";
+    case "gesendet":
+    case "antwort_offen":
+      return "Nachfassen";
+    case "interesse":
+    case "rueckfrage":
+      return "Antwort da";
+    default:
+      return LEAD_STATUS_LABELS[status] || "Öffnen";
+  }
+}
 
 export const PRIORITY_LABELS: Record<string, string> = {
   hoch: "Hoch",

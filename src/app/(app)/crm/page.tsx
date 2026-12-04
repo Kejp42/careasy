@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { PageHeader, PrimaryLink, StatusBadge, Empty } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
-import { LEAD_STATUS_LABELS, PRIORITY_LABELS, leadDisplayName } from "@/lib/crm";
+import {
+  LEAD_STATUS_LABELS,
+  PRIORITY_LABELS,
+  akquiseActionLabel,
+  leadDisplayName,
+} from "@/lib/crm";
 import { sql } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 
@@ -41,24 +46,31 @@ export default async function CrmPage({
   const followUps = leads.filter(
     (l) =>
       l.follow_up_at &&
-      ["antwort_offen", "rueckfrage", "gesendet"].includes(l.conversation_status),
+      ["antwort_offen", "rueckfrage", "gesendet", "interesse"].includes(
+        l.conversation_status,
+      ),
   );
   const unclear = await sql<{ c: number }>(
     `select count(*)::int as c from crm_mail_log
      where garage_id = $1 and needs_manual_review = true`,
     [session.garageId],
   );
+  const drafts = await sql<{ c: number }>(
+    `select count(*)::int as c from crm_mail_drafts
+     where garage_id = $1 and status in ('entwurf','geprueft')`,
+    [session.garageId],
+  );
 
   return (
     <div>
       <PageHeader
-        title="CRM und Akquise"
-        subtitle="Leads, Mail-Entwürfe, Wiedervorlage und Zusage → Kunde"
+        title="Akquise"
+        subtitle="Firmen, Mailentwürfe, Antworten und Wiedervorlagen"
         actions={
           <div className="flex flex-wrap gap-2">
             <PrimaryLink href="/crm/import">Excel importieren</PrimaryLink>
             <Link className="btn-secondary" href="/crm/posteingang">
-              Posteingang
+              Antworten
               {(unclear[0]?.c || 0) > 0 ? ` (${unclear[0].c})` : ""}
             </Link>
           </div>
@@ -66,27 +78,52 @@ export default async function CrmPage({
       />
 
       {params.imported ? (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <p className="flash">
           Import: {params.imported} übernommen
           {params.skipped ? `, ${params.skipped} übersprungen` : ""}.
         </p>
       ) : null}
 
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <div className="panel">
+          <p className="text-sm text-[var(--muted)]">Wiedervorlagen fällig</p>
+          <p className="mt-1 text-2xl font-semibold">{followUps.length}</p>
+        </div>
+        <div className="panel">
+          <p className="text-sm text-[var(--muted)]">Mailentwürfe offen</p>
+          <p className="mt-1 text-2xl font-semibold">
+            {Number(drafts[0]?.c || 0)}
+          </p>
+        </div>
+        <div className="panel">
+          <p className="text-sm text-[var(--muted)]">Antworten ungeklärt</p>
+          <p className="mt-1 text-2xl font-semibold">
+            {Number(unclear[0]?.c || 0)}
+          </p>
+        </div>
+      </div>
+
       {followUps.length > 0 ? (
-        <section className="panel mb-4 border-amber-300/70">
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
-            Wiedervorlage
-          </h3>
+        <section className="panel mb-4">
+          <h3 className="mb-2 text-base font-semibold">Wiedervorlage</h3>
           <ul className="space-y-2 text-sm">
             {followUps.map((l) => (
-              <li key={l.id} className="flex flex-wrap justify-between gap-2">
+              <li key={l.id} className="flex flex-wrap items-center justify-between gap-2">
                 <Link className="font-medium hover:underline" href={`/crm/leads/${l.id}`}>
                   {leadDisplayName(l)}
                 </Link>
-                <span className="text-[var(--muted)]">
-                  fällig {formatDate(l.follow_up_at)} ·{" "}
-                  {LEAD_STATUS_LABELS[l.conversation_status] || l.conversation_status}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[var(--muted)]">
+                    fällig {formatDate(l.follow_up_at)}
+                  </span>
+                  <StatusBadge>
+                    {LEAD_STATUS_LABELS[l.conversation_status] ||
+                      l.conversation_status}
+                  </StatusBadge>
+                  <Link href={`/crm/leads/${l.id}`} className="btn-ghost">
+                    {akquiseActionLabel(l.conversation_status)}
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>
@@ -94,24 +131,29 @@ export default async function CrmPage({
       ) : null}
 
       <div className="panel overflow-x-auto">
+        <h3 className="mb-3 text-base font-semibold">Firmen</h3>
         {leads.length === 0 ? (
-          <Empty>Noch keine Leads. Excel-Firmenliste importieren.</Empty>
+          <Empty>Noch keine Firmen. Excel-Firmenliste importieren.</Empty>
         ) : (
           <table className="table">
             <thead>
               <tr>
-                <th>Lead</th>
+                <th>Firma / Kontakt</th>
                 <th>Branche / Bedarf</th>
                 <th>Quelle</th>
                 <th>Priorität</th>
                 <th>Status</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               {leads.map((l) => (
                 <tr key={l.id}>
                   <td>
-                    <Link className="font-medium hover:underline" href={`/crm/leads/${l.id}`}>
+                    <Link
+                      className="font-medium hover:underline"
+                      href={`/crm/leads/${l.id}`}
+                    >
                       {leadDisplayName(l)}
                     </Link>
                     <div className="text-[var(--muted)]">{l.email || "–"}</div>
@@ -121,25 +163,20 @@ export default async function CrmPage({
                   </td>
                   <td>{l.source || "–"}</td>
                   <td>
-                    <StatusBadge
-                      tone={l.priority === "hoch" ? "danger" : l.priority === "niedrig" ? "neutral" : "warn"}
-                    >
+                    <StatusBadge>
                       {PRIORITY_LABELS[l.priority] || l.priority}
                     </StatusBadge>
                   </td>
                   <td>
-                    <StatusBadge
-                      tone={
-                        l.conversation_status === "zusage"
-                          ? "ok"
-                          : l.conversation_status === "antwort_offen"
-                            ? "warn"
-                            : "info"
-                      }
-                    >
+                    <StatusBadge>
                       {LEAD_STATUS_LABELS[l.conversation_status] ||
                         l.conversation_status}
                     </StatusBadge>
+                  </td>
+                  <td>
+                    <Link href={`/crm/leads/${l.id}`} className="btn-ghost">
+                      {akquiseActionLabel(l.conversation_status)}
+                    </Link>
                   </td>
                 </tr>
               ))}

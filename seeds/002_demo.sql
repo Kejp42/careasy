@@ -6,7 +6,8 @@
 INSERT INTO garages (
   id, name, legal_name, street, zip, city, country, phone, email,
   mwst_number, iban, bank_name, invoice_prefix, offer_prefix,
-  next_invoice_number, next_offer_number, default_vat_rate
+  next_invoice_number, next_offer_number, default_vat_rate,
+  modules_crm, modules_inventory, modules_ai
 ) VALUES (
   '11111111-1111-1111-1111-111111111111',
   'Bahnhof Garage Mellingen',
@@ -24,7 +25,10 @@ INSERT INTO garages (
   'OF',
   1005,
   42,
-  8.10
+  8.10,
+  TRUE,
+  TRUE,
+  TRUE
 );
 
 INSERT INTO users (id, email, password_hash, full_name) VALUES (

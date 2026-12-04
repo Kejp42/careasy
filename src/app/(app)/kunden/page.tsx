@@ -5,8 +5,14 @@ import { requireSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { customerDisplayName } from "@/lib/format";
 
-export default async function KundenPage() {
+export default async function KundenPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const session = await requireSession();
+  const { q } = await searchParams;
+  const query = (q || "").trim();
   const customers = await sql<{
     id: string;
     customer_type: string;
@@ -17,10 +23,21 @@ export default async function KundenPage() {
     phone: string | null;
     city: string | null;
   }>(
-    `select id, customer_type, company_name, first_name, last_name, email, phone, city
-     from customers where garage_id = $1
-     order by coalesce(company_name, last_name, first_name)`,
-    [session.garageId],
+    query
+      ? `select id, customer_type, company_name, first_name, last_name, email, phone, city
+         from customers where garage_id = $1
+           and (
+             coalesce(company_name,'') ilike $2
+             or coalesce(first_name,'') ilike $2
+             or coalesce(last_name,'') ilike $2
+             or coalesce(email,'') ilike $2
+             or coalesce(phone,'') ilike $2
+           )
+         order by coalesce(company_name, last_name, first_name)`
+      : `select id, customer_type, company_name, first_name, last_name, email, phone, city
+         from customers where garage_id = $1
+         order by coalesce(company_name, last_name, first_name)`,
+    query ? [session.garageId, `%${query}%`] : [session.garageId],
   );
 
   return (

@@ -102,6 +102,11 @@ export default async function LeadDetailPage({
     [id, session.garageId],
   );
 
+  const canSend =
+    activeDraft?.status === "geprueft" || activeDraft?.status === "gesendet_test";
+  const integrationNote =
+    "Versand nur nach Freigabe · aktuell Testmodus (kein Live-Anbieter verbunden).";
+
   return (
     <div>
       <PageHeader
@@ -111,20 +116,18 @@ export default async function LeadDetailPage({
           .join(" · ")}
         actions={
           <Link className="btn-secondary" href="/crm">
-            Alle Leads
+            Alle Firmen
           </Link>
         }
       />
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <StatusBadge tone="info">
+        <StatusBadge>
           {LEAD_STATUS_LABELS[lead.conversation_status] || lead.conversation_status}
         </StatusBadge>
-        <StatusBadge tone={lead.priority === "hoch" ? "danger" : "warn"}>
-          {PRIORITY_LABELS[lead.priority] || lead.priority}
-        </StatusBadge>
+        <StatusBadge>{PRIORITY_LABELS[lead.priority] || lead.priority}</StatusBadge>
         {lead.industry ? <StatusBadge>{lead.industry}</StatusBadge> : null}
-        {lead.need_hint ? <StatusBadge tone="ok">{lead.need_hint}</StatusBadge> : null}
+        {lead.need_hint ? <StatusBadge>{lead.need_hint}</StatusBadge> : null}
         {lead.follow_up_at ? (
           <span className="text-sm text-[var(--muted)]">
             Wiedervorlage {formatDate(lead.follow_up_at)}
@@ -133,24 +136,28 @@ export default async function LeadDetailPage({
       </div>
 
       {sp.sent ? (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-          Testversand protokolliert (kein Live-Versand). Status: Antwort offen.
+        <p className="flash">
+          Testversand protokolliert. Status in der Firmenakte: Antwort offen.
+          Kontaktiert erst nach erfolgreicher Übergabe an den Mail-Anbieter.
         </p>
       ) : null}
       {sp.reply ? (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-          Testantwort dem Gespräch zugeordnet.
-        </p>
+        <p className="flash">Testantwort dem Gespräch zugeordnet.</p>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="panel space-y-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
-            Akquise-Mail
-          </h3>
+          <h3 className="text-base font-semibold">Akquise-Mail</h3>
+          <p className="text-xs text-[var(--muted)]">{integrationNote}</p>
           {!activeDraft ? (
             <form action={createMailDraftAction} className="space-y-3">
               <input type="hidden" name="lead_id" value={lead.id} />
+              <Field
+                label="Empfänger (E-Mail)"
+                name="email_display"
+                defaultValue={lead.email || ""}
+                placeholder="aus Firmenakte"
+              />
               <Field label="Branche" name="industry" defaultValue={lead.industry || ""} />
               <Field label="Bedarf" name="need_hint" defaultValue={lead.need_hint || ""} />
               <label className="block text-sm">
@@ -161,26 +168,35 @@ export default async function LeadDetailPage({
                 <span className="mb-1 block text-[var(--muted)]">Text</span>
                 <textarea className="field" name="body" rows={8} defaultValue={suggested.body} />
               </label>
+              <p className="text-xs text-[var(--muted)]">
+                Vorlage nutzt Firmen- und Garagenprofil. KI-Texte nur mit belegten
+                Firmendaten.
+              </p>
               <button className="btn-primary" type="submit">
-                Entwurf speichern
+                Mail vorbereiten
               </button>
             </form>
           ) : (
             <div className="space-y-3">
-              <StatusBadge
-                tone={
-                  activeDraft.status === "gesendet_test"
-                    ? "ok"
-                    : activeDraft.status === "geprueft"
-                      ? "info"
-                      : "neutral"
-                }
-              >
-                {activeDraft.status}
+              <StatusBadge>
+                {activeDraft.status === "gesendet_test"
+                  ? "Versendet (Test)"
+                  : activeDraft.status === "geprueft"
+                    ? "Freigegeben"
+                    : "Entwurf bereit"}
               </StatusBadge>
               <form action={reviewMailDraftAction} className="space-y-3">
                 <input type="hidden" name="draft_id" value={activeDraft.id} />
                 <input type="hidden" name="lead_id" value={lead.id} />
+                <label className="block text-sm">
+                  <span className="mb-1 block text-[var(--muted)]">Empfänger</span>
+                  <input
+                    className="field"
+                    name="to_email"
+                    defaultValue={lead.email || ""}
+                    readOnly
+                  />
+                </label>
                 <label className="block text-sm">
                   <span className="mb-1 block text-[var(--muted)]">Betreff</span>
                   <input
@@ -199,33 +215,36 @@ export default async function LeadDetailPage({
                   />
                 </label>
                 {activeDraft.status !== "gesendet_test" ? (
-                  <div className="flex flex-wrap gap-2">
-                    <button className="btn-secondary" type="submit">
-                      Team-Prüfung speichern
-                    </button>
-                  </div>
+                  <button className="btn-secondary" type="submit">
+                    Freigabe speichern
+                  </button>
                 ) : null}
               </form>
               {activeDraft.status !== "gesendet_test" ? (
-                <form action={sendMailTestAction}>
-                  <input type="hidden" name="draft_id" value={activeDraft.id} />
-                  <input type="hidden" name="lead_id" value={lead.id} />
-                  <button className="btn-primary" type="submit">
-                    Testversand protokollieren
-                  </button>
-                  <p className="mt-2 text-xs text-[var(--muted)]">
-                    Nur Testmodus – keine echten Empfänger, kein Live-Versand.
+                canSend ? (
+                  <form action={sendMailTestAction}>
+                    <input type="hidden" name="draft_id" value={activeDraft.id} />
+                    <input type="hidden" name="lead_id" value={lead.id} />
+                    <button className="btn-primary" type="submit">
+                      Nach Freigabe versenden (Test)
+                    </button>
+                    <p className="mt-2 text-xs text-[var(--muted)]">
+                      Status wird erst nach erfolgreicher Übergabe auf «Kontaktiert»
+                      gesetzt. Live-Anbieter: nicht verbunden.
+                    </p>
+                  </form>
+                ) : (
+                  <p className="text-sm text-[var(--muted)]">
+                    Versand gesperrt, bis die Freigabe gespeichert ist.
                   </p>
-                </form>
+                )
               ) : null}
             </div>
           )}
         </section>
 
         <section className="panel space-y-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
-            Testantwort zuordnen
-          </h3>
+          <h3 className="text-base font-semibold">Testantwort zuordnen</h3>
           <form action={simulateReplyAction} className="space-y-3">
             <input type="hidden" name="lead_id" value={lead.id} />
             <label className="block text-sm">
@@ -253,9 +272,7 @@ export default async function LeadDetailPage({
           </form>
 
           <div className="border-t border-[var(--line)] pt-3">
-            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
-              Zusage → Kunde
-            </h3>
+            <h3 className="mb-2 text-base font-semibold">Zusage → Kunde</h3>
             {lead.customer_id ? (
               <Link className="btn-primary" href={`/kunden/${lead.customer_id}`}>
                 Zum Kunden
@@ -276,15 +293,13 @@ export default async function LeadDetailPage({
         </section>
 
         <section className="panel lg:col-span-2">
-          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
-            Gesprächsverlauf
-          </h3>
+          <h3 className="mb-3 text-base font-semibold">Gesprächsverlauf / Firmenakte</h3>
           {interactions.length === 0 ? (
             <p className="text-sm text-[var(--muted)]">Noch keine Interaktionen.</p>
           ) : (
             <ul className="space-y-3">
               {interactions.map((i) => (
-                <li key={i.id} className="rounded-lg bg-slate-50 p-3 text-sm">
+                <li key={i.id} className="rounded-lg border border-[var(--line)] bg-[var(--soft)] p-3 text-sm">
                   <div className="flex flex-wrap justify-between gap-2">
                     <span className="font-medium">
                       {i.direction === "out" ? "Ausgang" : "Eingang"} · {i.channel}

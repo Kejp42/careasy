@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
-import { Source_Sans_3, Fraunces } from "next/font/google";
+import { DM_Sans } from "next/font/google";
 import "./globals.css";
 
-const body = Source_Sans_3({
+const body = DM_Sans({
   subsets: ["latin"],
   variable: "--font-body",
-});
-
-const display = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-display",
 });
 
 export const metadata: Metadata = {
@@ -24,9 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de-CH">
-      <body className={`${body.variable} ${display.variable} antialiased`}>
-        {children}
-      </body>
+      <body className={`${body.variable} antialiased`}>{children}</body>
     </html>
   );
 }

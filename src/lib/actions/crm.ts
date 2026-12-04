@@ -258,11 +258,18 @@ export async function sendMailTestAction(formData: FormData) {
     subject: string;
     body: string;
     lead_id: string;
+    status: string;
   }>(`select * from crm_mail_drafts where id = $1 and garage_id = $2`, [
     draftId,
     session.garageId,
   ]);
   if (!draft) throw new Error("Entwurf nicht gefunden.");
+  if (draft.status !== "geprueft" && draft.status !== "gesendet_test") {
+    redirect(
+      `/crm/leads/${leadId}?error=` +
+        encodeURIComponent("Versand erst nach Freigabe möglich."),
+    );
+  }
   const lead = await assertLead(session.garageId, leadId);
   const garage = await getGarage(session);
   const toEmail = String(lead.email || "demo@example.ch");

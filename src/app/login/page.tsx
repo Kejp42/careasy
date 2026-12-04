@@ -14,20 +14,19 @@ export default async function LoginPage({
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
       <div className="panel">
+        <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--ink)] text-xs font-bold text-white">
+          BG
+        </div>
         <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">
           Bahnhof Garage Mellingen GmbH
         </p>
-        <h1 className="font-display mt-2 text-3xl font-semibold">Anmelden</h1>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Anmelden</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
           Werkstatt, CRM und Fahrzeugbestand (Schweiz, CHF, Europe/Zurich).
         </p>
-        {params.error ? (
-          <p className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
-            {params.error}
-          </p>
-        ) : null}
+        {params.error ? <p className="flash mt-4">{params.error}</p> : null}
         {!hasUsers ? (
-          <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="flash mt-4">
             Noch kein Benutzer vorhanden. Bitte zuerst die{" "}
             <Link className="underline" href="/setup">
               Ersteinrichtung
