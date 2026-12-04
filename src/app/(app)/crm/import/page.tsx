@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { PageHeader, Field, StatusBadge } from "@/components/ui";
 import {
   confirmImportAction,
@@ -9,6 +8,7 @@ import {
 import { requireSession } from "@/lib/auth";
 import type { ImportPreviewRow } from "@/lib/crm";
 import { sqlOne } from "@/lib/db";
+import { resolveImportBatchPath } from "@/lib/safe-import-path";
 
 export default async function CrmImportPage({
   searchParams,
@@ -35,7 +35,7 @@ export default async function CrmImportPage({
     if (batchMeta) {
       try {
         const raw = await readFile(
-          join(process.cwd(), "data", "imports", `${params.batch}.json`),
+          resolveImportBatchPath(String(params.batch)),
           "utf8",
         );
         preview = (JSON.parse(raw) as { preview: ImportPreviewRow[] }).preview;

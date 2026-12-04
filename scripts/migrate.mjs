@@ -4,6 +4,8 @@ import pg from "pg";
 const url = process.env.DATABASE_URL?.trim() ?? "";
 const files = (await readdir("migrations").catch(() => []))
   .filter((f) => f.endsWith(".sql"))
+  // Demo-/Seed-Dateien nie in Produktion anwenden
+  .filter((f) => !/seed|demo/i.test(f))
   .sort();
 if (url === "" || files.length === 0) {
   console.log("migrate: nothing to do");
@@ -38,6 +40,9 @@ try {
       throw error;
     }
   }
+  console.log(
+    "migrate: demo seeds skipped (local-only). Use /setup for first admin when no users exist.",
+  );
 } finally {
   await client.end();
 }

@@ -1,5 +1,7 @@
+-- LOCAL/DEV ONLY – wird von scripts/migrate.mjs (Produktion) nicht ausgeführt.
 -- Demo-Daten: Bahnhof Garage Mellingen GmbH (Schweiz)
 -- Login: demo@bahnhof-garage.ch / demo1234
+
 
 INSERT INTO garages (
   id, name, legal_name, street, zip, city, country, phone, email,

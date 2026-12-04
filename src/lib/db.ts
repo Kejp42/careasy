@@ -30,6 +30,23 @@ export async function sqlOne<T = Record<string, unknown>>(
   return rows[0] ?? null;
 }
 
+function isSeedFile(name: string): boolean {
+  return /seed|demo/i.test(name);
+}
+
+async function applySeeds(db: PGlite, done: Set<string>): Promise<void> {
+  const files = (await readdir("seeds").catch(() => []))
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  for (const file of files) {
+    const key = `seeds/${file}`;
+    if (done.has(key) || done.has(file)) continue;
+    await db.exec(await readFile(path.join("seeds", file), "utf8"));
+    await db.query(`insert into schema_migrations (name) values ($1)`, [key]);
+    done.add(key);
+  }
+}
+
 async function startLocal(): Promise<PGlite> {
   const dataDir = path.join(process.cwd(), "data", "pglite");
   await mkdir(dataDir, { recursive: true });
@@ -55,19 +72,30 @@ async function startLocal(): Promise<PGlite> {
   ).rows[0]?.exists;
   if (hasGarages && !done.has("001_initial.sql")) {
     await db.query(
-      `insert into schema_migrations (name) values ('001_initial.sql'), ('002_seed.sql')
+      `insert into schema_migrations (name) values ('001_initial.sql'), ('seeds/002_demo.sql'), ('002_seed.sql')
        on conflict do nothing`,
     );
     done.add("001_initial.sql");
+    done.add("seeds/002_demo.sql");
     done.add("002_seed.sql");
   }
   const files = (await readdir("migrations").catch(() => []))
-    .filter((f) => f.endsWith(".sql"))
+    .filter((f) => f.endsWith(".sql") && !isSeedFile(f))
     .sort();
   for (const file of files) {
     if (done.has(file)) continue;
-    await db.exec(await readFile(`migrations/${file}`, "utf8"));
+    await db.exec(await readFile(path.join("migrations", file), "utf8"));
     await db.query(`insert into schema_migrations (name) values ($1)`, [file]);
+    done.add(file);
   }
+  // Demo-Daten nur lokal, nach vollständigem Schema
+  await applySeeds(db, done);
   return db;
+}
+
+export async function countUsers(): Promise<number> {
+  const row = await sqlOne<{ n: number | string }>(
+    `select count(*)::int as n from users`,
+  );
+  return Number(row?.n ?? 0);
 }

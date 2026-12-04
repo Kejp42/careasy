@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
 const COOKIE = "garage_session";
-const publicPaths = ["/login", "/checkin"];
+const publicPaths = ["/login", "/setup", "/checkin"];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

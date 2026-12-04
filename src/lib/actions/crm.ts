@@ -99,14 +99,13 @@ export async function previewImportAction(formData: FormData) {
     [session.garageId, file.name, sourceDefault, priorityDefault, preview.length],
   );
 
-  // Store preview JSON in customer_notes-like scratch: use crm_interactions body with special lead null — better create staging via sql on a dedicated approach.
-  // Use garages modules flag area: write file under data/imports
-  const { mkdir, writeFile } = await import("node:fs/promises");
-  const { join } = await import("node:path");
-  const dir = join(process.cwd(), "data", "imports");
-  await mkdir(dir, { recursive: true });
+  const { writeFile } = await import("node:fs/promises");
+  const { ensureImportsDir, resolveImportBatchPath } = await import(
+    "../safe-import-path"
+  );
+  await ensureImportsDir();
   await writeFile(
-    join(dir, `${batch!.id}.json`),
+    resolveImportBatchPath(batch!.id),
     JSON.stringify({ preview, sourceDefault, priorityDefault }),
   );
 
@@ -115,13 +114,28 @@ export async function previewImportAction(formData: FormData) {
 
 export async function confirmImportAction(formData: FormData) {
   const session = await requireSession();
-  const batchId = String(formData.get("batch_id"));
-  const { readFile } = await import("node:fs/promises");
-  const { join } = await import("node:path");
-  const raw = await readFile(
-    join(process.cwd(), "data", "imports", `${batchId}.json`),
-    "utf8",
+  const batchId = String(formData.get("batch_id") || "");
+  const owned = await sqlOne<{ id: string }>(
+    `select id from crm_import_batches where id = $1 and garage_id = $2`,
+    [batchId, session.garageId],
   );
+  if (!owned) {
+    redirect(
+      "/crm/import?error=" + encodeURIComponent("Import-Batch nicht gefunden."),
+    );
+  }
+  const { readFile } = await import("node:fs/promises");
+  const { resolveImportBatchPath } = await import("../safe-import-path");
+  let raw: string;
+  try {
+    raw = await readFile(resolveImportBatchPath(batchId), "utf8");
+  } catch {
+    redirect(
+      "/crm/import?error=" +
+        encodeURIComponent("Import-Datei fehlt oder ist ungültig."),
+    );
+    return;
+  }
   const parsed = JSON.parse(raw) as {
     preview: ImportPreviewRow[];
     sourceDefault: string;

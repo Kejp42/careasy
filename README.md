@@ -8,12 +8,20 @@ Deutschsprachige Multi-Garage-Web-App (Phase 1 Werkstatt + Phase 2 CRM/Akquise) 
 - PostgreSQL über `DATABASE_URL` (Publish) bzw. lokales PGlite (`data/pglite`)
 - Session-Login (JWT-Cookie), alle Geschäftsdaten mit `garage_id`
 
-## Demo-Login
+## Demo-Login (nur lokal / Dev)
+
+Lokal lädt `seeds/002_demo.sql` automatisch (nicht in Produktion):
 
 - E-Mail: `demo@bahnhof-garage.ch`
 - Passwort: `demo1234`
 
 SMS und Mail laufen nur im **Testmodus** (Vorschau/Protokoll, kein Live-Versand).
+
+## Produktion / Publish
+
+- Schema-Migrationen ohne Demo-Seed; kein vorgefertigtes Admin-Passwort
+- Ersten Admin unter `/setup` anlegen (nur wenn noch keine Benutzer existieren)
+- `AUTH_SECRET` als App-Secret setzen
 
 ## Lokal starten
 
@@ -75,4 +83,5 @@ App: [http://127.0.0.1:3000](http://127.0.0.1:3000)
 ## Publish
 
 - `cursor-app.json` deklariert Postgres
-- Build führt `scripts/migrate.mjs` aus, wenn `DATABASE_URL` gesetzt ist
+- Build führt `scripts/migrate.mjs` aus (Schema only, ohne `seeds/`)
+- Ersteinrichtung über `/setup`
