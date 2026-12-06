@@ -133,12 +133,16 @@ export default async function EinstellungenPage({
         </p>
       )}
 
-      <nav className="mb-4 flex flex-wrap gap-1">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-[var(--line)] pb-3">
         {tabs.map((t) => (
           <Link
             key={t.id}
             href={`/einstellungen?tab=${t.id}`}
-            className={tab === t.id ? "btn-primary" : "btn-secondary"}
+            className={
+              tab === t.id
+                ? "rounded-md bg-[var(--soft)] px-3 py-1.5 text-sm font-semibold text-[var(--ink)]"
+                : "rounded-md px-3 py-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+            }
           >
             {t.label}
           </Link>
@@ -146,7 +150,7 @@ export default async function EinstellungenPage({
       </nav>
 
       {tab === "garage" ? (
-        <form action={updateGarageProfileAction} className="panel grid gap-3 md:grid-cols-2">
+        <form action={updateGarageProfileAction} className="panel grid gap-4 md:grid-cols-2">
           <label className="text-sm">Name<input className="input mt-1" name="name" defaultValue={String(g.name || "")} required /></label>
           <label className="text-sm">Legal Name<input className="input mt-1" name="legal_name" defaultValue={String(g.legal_name || "")} required /></label>
           <label className="text-sm">Strasse<input className="input mt-1" name="street" defaultValue={String(g.street || "")} /></label>

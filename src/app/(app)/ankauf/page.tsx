@@ -38,7 +38,7 @@ export default async function AnkaufListPage() {
       {rows.length === 0 ? (
         <Empty>Noch keine Ankaufskandidaten.</Empty>
       ) : (
-        <div className="panel overflow-x-auto">
+        <div className="overflow-x-auto border-t border-[var(--line)]">
           <table className="table">
             <thead>
               <tr>

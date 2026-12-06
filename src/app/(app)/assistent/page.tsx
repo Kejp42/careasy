@@ -72,28 +72,12 @@ export default async function AssistentPage({
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <StatusBadge tone={ai.connected ? "ok" : "warn"}>
-          {ai.connected ? "KI verbunden" : "KI nicht verbunden"}
-        </StatusBadge>
+      <div className="mb-6 space-y-2">
         <StatusBadge>
-          {ai.provider} / {ai.model}
+          {ai.connected ? "KI verbunden" : "KI nicht verbunden · Testmodus"}
         </StatusBadge>
-        {ai.hasKey ? (
-          <StatusBadge tone="info">Schlüssel {ai.keyHint}</StatusBadge>
-        ) : (
-          <StatusBadge>Kein API-Schlüssel</StatusBadge>
-        )}
-        <StatusBadge>
-          Nutzung {ai.usageCount}
-          {ai.monthlyLimit != null
-            ? ` · Limit CHF ${ai.monthlyLimit.toFixed(2)}`
-            : ""}
-        </StatusBadge>
+        <p className="text-sm text-[var(--muted)]">{ai.banner}</p>
       </div>
-      <p className="flash-warn mb-6">
-        {ai.banner}
-      </p>
 
       {params.ok ? (
         <p className="mb-4 flash">
