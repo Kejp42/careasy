@@ -4,7 +4,7 @@ import {
   AKQUISE_TABS,
   buildReturnQuery,
 } from "@/components/AreaTabs";
-import { PageHeader, PrimaryLink, StatusBadge, Empty } from "@/components/ui";
+import { PageHeader, StatusBadge, Empty } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import {
   LEAD_STATUS_LABELS,
@@ -115,8 +115,10 @@ export default async function CrmPage({
         subtitle="Firmenliste · Distanz, Ort, Branche, Status"
         actions={
           <div className="flex flex-wrap gap-2">
-            <PrimaryLink href="/crm/import">Excel importieren</PrimaryLink>
-            <Link className="btn-secondary" href="/crm/posteingang">
+            <Link className="btn-secondary" href="/crm/import">
+              Excel importieren
+            </Link>
+            <Link className="btn-ghost" href="/crm/posteingang">
               Antworten
               {(unclear[0]?.c || 0) > 0 ? ` (${unclear[0].c})` : ""}
             </Link>

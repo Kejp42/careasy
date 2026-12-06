@@ -44,3 +44,15 @@ ON CONFLICT (id) DO UPDATE SET
   conversation_status = EXCLUDED.conversation_status,
   need_hint = EXCLUDED.need_hint,
   notes = EXCLUDED.notes;
+
+-- Verkaufsofferten-Zähler hinter Demo-VO-0001 halten
+UPDATE garages
+SET next_sales_offer_number = greatest(
+  next_sales_offer_number,
+  coalesce((
+    select max(nullif(regexp_replace(number, '\D', '', 'g'), '')::int)
+    from sales_offers
+    where garage_id = '11111111-1111-1111-1111-111111111111'
+  ), 0) + 1
+)
+WHERE id = '11111111-1111-1111-1111-111111111111';

@@ -13,6 +13,19 @@ import {
 import { buildQrReference } from "../qr-reference";
 
 async function nextSalesOfferNumber(garageId: string) {
+  // Align counter with existing offers (demo seeds may leave gaps/collisions).
+  await sql(
+    `update garages g
+     set next_sales_offer_number = greatest(
+       g.next_sales_offer_number,
+       coalesce((
+         select max(nullif(regexp_replace(number, '\\D', '', 'g'), '')::int)
+         from sales_offers where garage_id = $1
+       ), 0) + 1
+     )
+     where g.id = $1`,
+    [garageId],
+  );
   const rows = await sql<{
     sales_offer_prefix: string;
     next_sales_offer_number: number;
