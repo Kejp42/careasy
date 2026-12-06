@@ -121,7 +121,7 @@ export default async function RechnungDetailPage({
       />
 
       {sp.verkauf === "1" ? (
-        <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
+        <p className="mb-4 flash-warn">
           Rechnungsentwurf aus Verkaufsofferte. Bitte Verkaufs-Steuerregeln prüfen,
           bevor die Rechnung gestellt wird.
         </p>
@@ -163,7 +163,7 @@ export default async function RechnungDetailPage({
             ))}
           </ul>
           {invoice.tax_check_done ? (
-            <p className="text-sm text-emerald-800">
+            <p className="text-sm">
               Geprüft von {invoice.tax_checked_by || "–"}
               {invoice.tax_check_notes ? ` · ${invoice.tax_check_notes}` : ""}
             </p>
@@ -194,7 +194,7 @@ export default async function RechnungDetailPage({
             </form>
           )}
           {!invoice.tax_check_done && invoice.status === "entwurf" ? (
-            <p className="text-sm text-amber-900">
+            <p className="text-sm text-[var(--warn)]">
               Stellen erst nach bestätigter Steuerprüfung möglich.
             </p>
           ) : null}
@@ -229,7 +229,7 @@ export default async function RechnungDetailPage({
           <div>MWST {formatChf(invoice.vat_total)}</div>
           <div className="text-base font-semibold">Total {formatChf(invoice.total)}</div>
         </div>
-        <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-[var(--muted)]">
+        <div className="mt-4 border border-[var(--line)] bg-[var(--soft)] p-3 text-sm text-[var(--muted)]">
           Zahlbar an {garage?.legal_name} · IBAN {garage?.iban}
           {invoice.due_date ? ` · fällig ${formatDate(invoice.due_date)}` : ""}
         </div>

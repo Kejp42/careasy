@@ -124,7 +124,12 @@ body {
 }
 
 .list-row {
-  @apply flex flex-wrap items-start justify-between gap-3 border-b border-[var(--line)] py-3 last:border-b-0;
+  @apply flex flex-col gap-3 border-b border-[var(--line)] py-3 last:border-b-0 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between;
+}
+
+.list-row .btn-primary,
+.list-row .btn-secondary {
+  @apply w-full sm:w-auto;
 }
 
 .hint-box {

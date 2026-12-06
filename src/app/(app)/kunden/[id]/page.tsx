@@ -196,7 +196,7 @@ export default async function KundeDetailPage({
       />
 
       {sp.from_lead ? (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <p className="mb-4 flash">
           Aus Lead übernommen. CRM-Verlauf bleibt verknüpft
           {customer.converted_from_lead_id ? (
             <>
@@ -360,7 +360,7 @@ export default async function KundeDetailPage({
         ) : null}
         <ul className="mb-3 space-y-2 text-sm">
           {notes.map((n) => (
-            <li key={n.id} className="rounded-lg bg-slate-50 p-2">
+            <li key={n.id} className="border border-[var(--line)] bg-[var(--soft)] p-2">
               <div className="text-[var(--muted)]">
                 {formatDate(n.created_at)}
                 {n.created_by ? ` · ${n.created_by}` : ""}

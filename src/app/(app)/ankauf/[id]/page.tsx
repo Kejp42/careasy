@@ -98,7 +98,7 @@ export default async function AnkaufDetailPage({
         <p className="text-xs text-[var(--muted)]">Inserat ≠ erzielter Verkauf. Unfall vs. ohne bekannten Unfall markieren.</p>
         <ul className="space-y-2 text-sm">
           {comps.map((x) => (
-            <li key={String(x.id)} className="rounded bg-slate-50 p-2">
+            <li key={String(x.id)} className="border border-[var(--line)] bg-[var(--soft)] p-2">
               {String(x.make || "")} {String(x.model || "")} · {formatChf(x.price as string)}
               {x.is_listing ? " · Inserat" : " · Verkauf"}
               {x.accident_known ? " · Unfall bekannt" : ""}

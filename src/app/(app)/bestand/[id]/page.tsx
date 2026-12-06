@@ -322,7 +322,7 @@ export default async function BestandDetailPage({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="panel overflow-hidden p-0">
-          <div className="aspect-[16/10] bg-slate-100">
+          <div className="aspect-[16/10] bg-[var(--soft)]">
             {photo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={photo} alt="" className="h-full w-full object-cover" />
@@ -524,8 +524,12 @@ export default async function BestandDetailPage({
           <form action={scheduleTestDriveAction} className="grid gap-2 border-t border-[var(--line)] pt-3 md:grid-cols-2">
             <input type="hidden" name="inventory_vehicle_id" value={v.id} />
             <label className="text-sm md:col-span-2">
-              Interessent
-              <select className="input mt-1" name="prospect_id" defaultValue="">
+              Interessent für Probefahrt
+              <select
+                className="field mt-1"
+                name="test_drive_prospect_id"
+                defaultValue=""
+              >
                 <option value="">– optional –</option>
                 {prospects.map((p) => (
                   <option key={p.id} value={p.id}>

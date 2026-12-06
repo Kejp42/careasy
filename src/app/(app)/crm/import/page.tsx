@@ -60,7 +60,7 @@ export default async function CrmImportPage({
       <AreaTabs items={AKQUISE_TABS} activeHref="/crm/import" />
 
       {params.error ? (
-        <p className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
+        <p className="mb-4 flash-warn">
           {params.error}
         </p>
       ) : null}

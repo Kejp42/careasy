@@ -58,7 +58,7 @@ export default async function AnmeldungenPage() {
       />
       <AreaTabs items={WERKSTATT_TABS} activeHref="/anmeldungen" />
       {token ? (
-        <p className="mb-4 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+        <p className="mb-4 flash">
           Empfangs-QR-Link:{" "}
           <code className="text-xs">/checkin/{token.token}</code>
           {" · "}
@@ -99,7 +99,7 @@ export default async function AnmeldungenPage() {
                   {[r.phone, r.email, r.plate, r.visit_reason].filter(Boolean).join(" · ")}
                 </div>
                 {r.duplicate_note ? (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-amber-950">
+                  <div className="border border-[var(--line)] bg-[var(--soft)] p-2 text-sm">
                     <div className="font-medium">Dublette</div>
                     <p>{r.duplicate_note}</p>
                     {dup ? (

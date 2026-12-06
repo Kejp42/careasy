@@ -209,7 +209,10 @@ export default async function AuftragDetailPage({
                 </option>
               ))}
             </select>
-            <button className="btn-primary" type="submit">
+            <button
+              className={needsInvoice || needsSms ? "btn-secondary" : "btn-primary"}
+              type="submit"
+            >
               Speichern
             </button>
           </form>
@@ -233,7 +236,7 @@ export default async function AuftragDetailPage({
                 <div className="text-[var(--muted)]">Empfänger (Demo)</div>
                 <div className="font-medium">{smsPreview.toPhone}</div>
               </div>
-              <div className="rounded-lg bg-slate-50 p-3 whitespace-pre-wrap">
+              <div className="whitespace-pre-wrap border border-[var(--line)] bg-[var(--soft)] p-3">
                 {smsPreview.body}
               </div>
               <form action={sendPickupSmsTestAction}>
@@ -278,7 +281,9 @@ export default async function AuftragDetailPage({
               : ""}
           </p>
           {wo.extra_work_note ? (
-            <p className="mb-3 rounded-lg bg-slate-50 p-2 text-sm">{wo.extra_work_note}</p>
+            <p className="mb-3 border border-[var(--line)] bg-[var(--soft)] p-2 text-sm">
+              {wo.extra_work_note}
+            </p>
           ) : null}
           <form action={setExtraWorkApprovalAction} className="space-y-3">
             <input type="hidden" name="work_order_id" value={wo.id} />
@@ -333,7 +338,7 @@ export default async function AuftragDetailPage({
                   {" "}
                   ·{" "}
                   <Link
-                    className="text-[var(--accent)]"
+                    className="btn-link"
                     href={`/bestand/${wo.inventory_vehicle_id}`}
                   >
                     Bestandsfahrzeug
@@ -345,6 +350,10 @@ export default async function AuftragDetailPage({
             <Link className="btn-primary" href={`/rechnungen/${invoice.id}`}>
               Rechnung {invoice.number} öffnen
             </Link>
+          ) : needsInvoice ? (
+            <p className="text-sm text-[var(--muted)]">
+              Hauptaktion oben: Rechnung vorbereiten.
+            </p>
           ) : (
             <form action={createInvoiceFromWorkOrderAction}>
               <input type="hidden" name="work_order_id" value={wo.id} />

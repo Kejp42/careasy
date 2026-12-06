@@ -197,7 +197,12 @@ export async function addProspectAction(formData: FormData) {
 export async function scheduleTestDriveAction(formData: FormData) {
   const session = await requireSession();
   const vehicleId = String(formData.get("inventory_vehicle_id"));
-  const prospectId = String(formData.get("prospect_id") || "") || null;
+  const prospectId =
+    String(
+      formData.get("test_drive_prospect_id") ||
+        formData.get("prospect_id") ||
+        "",
+    ) || null;
   const date = String(formData.get("date"));
   const startTime = String(formData.get("start_time") || "14:00");
   const duration = Number(formData.get("duration_min") || 60);

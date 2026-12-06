@@ -273,6 +273,9 @@ export default async function LeadDetailPage({
                 {!activeDraft ? (
                   <form action={createMailDraftAction} className="space-y-3">
                     <input type="hidden" name="lead_id" value={lead.id} />
+                    {sp.from ? (
+                      <input type="hidden" name="from" value={sp.from} />
+                    ) : null}
                     <label className="block text-sm">
                       <span className="mb-1 block text-[var(--muted)]">
                         Leistung
@@ -328,12 +331,15 @@ ${suggested.body}`}
                       {activeDraft.status === "gesendet_test"
                         ? "Versendet (Test)"
                         : activeDraft.status === "geprueft"
-                          ? "Geprüft"
-                          : "Entwurf"}
+                          ? "Geprüft · bereit zum Versand"
+                          : "Entwurf · Prüfung nötig"}
                     </StatusBadge>
                     <form action={reviewMailDraftAction} className="space-y-3">
                       <input type="hidden" name="draft_id" value={activeDraft.id} />
                       <input type="hidden" name="lead_id" value={lead.id} />
+                      {sp.from ? (
+                        <input type="hidden" name="from" value={sp.from} />
+                      ) : null}
                       <label className="block text-sm">
                         <span className="mb-1 block text-[var(--muted)]">
                           Empfänger
@@ -366,48 +372,52 @@ ${suggested.body}`}
                           defaultValue={activeDraft.body}
                         />
                       </label>
-                      {activeDraft.status !== "gesendet_test" ? (
-                        <button className="btn-secondary" type="submit">
+                      {activeDraft.status === "entwurf" ? (
+                        <button className="btn-primary" type="submit">
                           Prüfung speichern
+                        </button>
+                      ) : activeDraft.status !== "gesendet_test" ? (
+                        <button className="btn-secondary" type="submit">
+                          Prüfung aktualisieren
                         </button>
                       ) : null}
                     </form>
                     {activeDraft.status !== "gesendet_test" ? (
-                      mailboxConnected && canSend ? (
-                        <form action={sendMailTestAction}>
-                          <input type="hidden" name="draft_id" value={activeDraft.id} />
-                          <input type="hidden" name="lead_id" value={lead.id} />
-                          <button className="btn-primary" type="submit">
-                            Einzeln versenden
-                          </button>
-                        </form>
-                      ) : (
-                        <div className="space-y-2">
-                          {canSend ? (
-                            <form action={sendMailTestAction}>
-                              <input
-                                type="hidden"
-                                name="draft_id"
-                                value={activeDraft.id}
-                              />
-                              <input type="hidden" name="lead_id" value={lead.id} />
-                              <button className="btn-primary" type="submit">
-                                Testversand (Protokoll)
-                              </button>
-                            </form>
-                          ) : (
-                            <p className="text-sm text-[var(--muted)]">
-                              Zuerst Prüfung speichern, dann einzeln versenden.
-                            </p>
-                          )}
-                          <p className="hint-box">
-                            Kein Postfach verbunden. Entwurf ist gespeichert.{" "}
-                            <Link href="/einstellungen" className="btn-link">
-                              Postfach verbinden
-                            </Link>
+                      <div className="space-y-2">
+                        {canSend ? (
+                          <form action={sendMailTestAction}>
+                            <input
+                              type="hidden"
+                              name="draft_id"
+                              value={activeDraft.id}
+                            />
+                            <input type="hidden" name="lead_id" value={lead.id} />
+                            {sp.from ? (
+                              <input type="hidden" name="from" value={sp.from} />
+                            ) : null}
+                            <button className="btn-primary" type="submit">
+                              {mailboxConnected
+                                ? "Einzeln versenden"
+                                : "Testversand (Protokoll)"}
+                            </button>
+                          </form>
+                        ) : (
+                          <p className="text-sm text-[var(--muted)]">
+                            Nächster Schritt: Prüfung speichern, danach Versand.
                           </p>
-                        </div>
-                      )
+                        )}
+                        <p className="hint-box">
+                          Testmodus – kein Live-Versand.{" "}
+                          {!mailboxConnected ? (
+                            <>
+                              Entwurf gespeichert.{" "}
+                              <Link href="/einstellungen" className="btn-link">
+                                Postfach verbinden
+                              </Link>
+                            </>
+                          ) : null}
+                        </p>
+                      </div>
                     ) : null}
                   </div>
                 )}
@@ -424,6 +434,9 @@ ${suggested.body}`}
               </p>
               <form action={simulateReplyAction} className="space-y-3">
                 <input type="hidden" name="lead_id" value={lead.id} />
+                {sp.from ? (
+                  <input type="hidden" name="from" value={sp.from} />
+                ) : null}
                 <label className="block text-sm">
                   <span className="mb-1 block text-[var(--muted)]">Neuer Status</span>
                   <select

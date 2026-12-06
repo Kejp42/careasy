@@ -56,7 +56,7 @@ export default async function PosteingangPage({
       />
       <AreaTabs items={AKQUISE_TABS} activeHref="/crm/posteingang" />
       {params.ok ? (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <p className="mb-4 flash">
           Zuordnung gespeichert.
         </p>
       ) : null}
@@ -82,7 +82,7 @@ export default async function PosteingangPage({
                 )}
               </div>
             </div>
-            <p className="rounded-lg bg-slate-50 p-3 text-sm whitespace-pre-wrap">
+            <p className="border border-[var(--line)] bg-[var(--soft)] p-3 text-sm whitespace-pre-wrap">
               {m.body}
             </p>
             <form action={assignInboundMailAction} className="grid gap-3 sm:grid-cols-3">

@@ -175,13 +175,13 @@ export default async function UnfallaktePage({
         </h3>
         <ul className="space-y-2 text-sm">
           {parts.map((p) => (
-            <li key={p.id} className="rounded-lg bg-slate-50 p-3">
+            <li key={p.id} className="border border-[var(--line)] bg-[var(--soft)] p-3">
               <div className="font-medium">{p.part_name}</div>
               <div className="text-[var(--muted)]">
                 Position: {p.position_note || "–"} · Zustand: {p.condition_note || "–"}
               </div>
               {p.open_question ? (
-                <div className="mt-1 text-amber-900">Offen: {p.open_question}</div>
+                <div className="mt-1 text-[var(--warn)]">Offen: {p.open_question}</div>
               ) : null}
             </li>
           ))}
