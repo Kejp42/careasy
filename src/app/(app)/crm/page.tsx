@@ -28,6 +28,7 @@ export default async function CrmPage({
     dist_to?: string;
     ort?: string;
     branche?: string;
+    email?: string;
     status?: string;
   }>;
 }) {
@@ -37,6 +38,7 @@ export default async function CrmPage({
   const distTo = params.dist_to?.trim() || "";
   const ort = params.ort?.trim() || "";
   const branche = params.branche?.trim() || "";
+  const email = params.email?.trim() || "";
   const status = params.status?.trim() || "";
 
   const clauses: string[] = ["garage_id = $1"];
@@ -58,6 +60,10 @@ export default async function CrmPage({
   if (branche !== "") {
     clauses.push(`industry ilike $${i++}`);
     values.push(`%${branche}%`);
+  }
+  if (email !== "") {
+    clauses.push(`email ilike $${i++}`);
+    values.push(`%${email}%`);
   }
   if (status !== "") {
     clauses.push(`conversation_status = $${i++}`);
@@ -101,6 +107,7 @@ export default async function CrmPage({
     dist_to: distTo,
     ort,
     branche,
+    email,
     status,
   });
 
@@ -112,7 +119,7 @@ export default async function CrmPage({
     <div>
       <PageHeader
         title="Akquise"
-        subtitle="Firmenliste · Distanz, Ort, Branche, Status"
+        subtitle="Firmenliste · Distanz, Ort, Branche, E-Mail, Status"
         actions={
           <div className="flex flex-wrap gap-2">
             <Link className="btn-secondary" href="/crm/import">
@@ -137,7 +144,7 @@ export default async function CrmPage({
 
       <form
         method="get"
-        className="mb-5 grid gap-3 border border-[var(--line)] p-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="mb-5 grid gap-3 border border-[var(--line)] p-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         <label className="text-sm">
           <span className="mb-1 block text-[var(--muted)]">Distanz von (km)</span>
@@ -184,6 +191,16 @@ export default async function CrmPage({
           </datalist>
         </label>
         <label className="text-sm">
+          <span className="mb-1 block text-[var(--muted)]">E-Mail</span>
+          <input
+            className="field"
+            name="email"
+            type="search"
+            defaultValue={email}
+            placeholder="marco.keller@"
+          />
+        </label>
+        <label className="text-sm">
           <span className="mb-1 block text-[var(--muted)]">Status</span>
           <select className="field" name="status" defaultValue={status}>
             <option value="">Alle</option>
@@ -194,7 +211,7 @@ export default async function CrmPage({
             ))}
           </select>
         </label>
-        <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-5">
+        <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-3">
           <button className="btn-primary" type="submit">
             Filtern
           </button>

@@ -304,7 +304,7 @@ export default async function BestandDetailPage({
                 </p>
               </div>
               <button className="btn-primary sm:col-span-2" type="submit">
-                Verkaufsofferte speichern
+                Verkaufsübersicht speichern
               </button>
             </form>
             {prospects.length === 0 ? (

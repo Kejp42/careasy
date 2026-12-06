@@ -34,6 +34,7 @@ export default async function LeadDetailPage({
     reply?: string;
     from?: string;
     prepare?: string;
+    error?: string;
   }>;
 }) {
   const session = await requireSession();
@@ -171,8 +172,12 @@ export default async function LeadDetailPage({
 
       {sp.sent ? (
         <p className="flash">
-          Testversand protokolliert (kein Live-Versand). Status: Antwort offen.
+          Testversand protokolliert (kein Live-Versand). Status jetzt: Antwort
+          offen – erst nach Versand.
         </p>
+      ) : null}
+      {sp.error ? (
+        <p className="flash-warn">{decodeURIComponent(sp.error)}</p>
       ) : null}
       {sp.reply ? (
         <p className="flash">Testantwort dem Gespräch zugeordnet.</p>
