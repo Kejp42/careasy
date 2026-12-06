@@ -13,6 +13,19 @@ import {
 import { buildQrReference } from "../qr-reference";
 
 async function nextSalesOfferNumber(garageId: string) {
+  // Align counter with existing offers (demo seeds may leave gaps/collisions).
+  await sql(
+    `update garages g
+     set next_sales_offer_number = greatest(
+       g.next_sales_offer_number,
+       coalesce((
+         select max(nullif(regexp_replace(number, '\\D', '', 'g'), '')::int)
+         from sales_offers where garage_id = $1
+       ), 0) + 1
+     )
+     where g.id = $1`,
+    [garageId],
+  );
   const rows = await sql<{
     sales_offer_prefix: string;
     next_sales_offer_number: number;
@@ -184,7 +197,12 @@ export async function addProspectAction(formData: FormData) {
 export async function scheduleTestDriveAction(formData: FormData) {
   const session = await requireSession();
   const vehicleId = String(formData.get("inventory_vehicle_id"));
-  const prospectId = String(formData.get("prospect_id") || "") || null;
+  const prospectId =
+    String(
+      formData.get("test_drive_prospect_id") ||
+        formData.get("prospect_id") ||
+        "",
+    ) || null;
   const date = String(formData.get("date"));
   const startTime = String(formData.get("start_time") || "14:00");
   const duration = Number(formData.get("duration_min") || 60);

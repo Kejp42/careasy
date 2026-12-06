@@ -71,7 +71,7 @@ export default async function AusweisDetailPage({
         <div className="panel">
           {scan.image_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={scan.image_url} alt="Ausweis" className="w-full rounded-lg bg-slate-100" />
+            <img src={scan.image_url} alt="Ausweis" className="w-full bg-[var(--soft)]" />
           ) : (
             <p className="text-sm text-[var(--muted)]">Kein Bild (nach Bestätigung ggf. entfernt).</p>
           )}
@@ -80,7 +80,7 @@ export default async function AusweisDetailPage({
           {Object.entries(fields).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-2 border-b border-[var(--line)] py-1">
               <span className="text-[var(--muted)]">{k}</span>
-              <span className={uncertain.has(k) ? "text-amber-800 font-medium" : ""}>
+              <span className={uncertain.has(k) ? "font-medium text-[var(--warn)]" : ""}>
                 {v || "–"} {uncertain.has(k) ? "(unsicher)" : ""}
               </span>
             </div>

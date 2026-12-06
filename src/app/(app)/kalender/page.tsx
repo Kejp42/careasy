@@ -9,6 +9,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
+import { AreaTabs, WERKSTATT_TABS } from "@/components/AreaTabs";
 import {
   CalendarGrid,
   appointmentsInSlot,
@@ -171,6 +172,7 @@ export default async function KalenderPage({
           </div>
         }
       />
+      <AreaTabs items={WERKSTATT_TABS} activeHref="/kalender" />
 
       <div className="mb-4 flex flex-wrap gap-2 text-sm">
         <StatusBadge tone="danger">Doppelbuchung</StatusBadge>

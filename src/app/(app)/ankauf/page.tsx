@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AreaTabs, FAHRZEUGE_TABS } from "@/components/AreaTabs";
 import { PageHeader, StatusBadge, Empty } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
@@ -33,10 +34,11 @@ export default async function AnkaufListPage() {
           </Link>
         }
       />
+      <AreaTabs items={FAHRZEUGE_TABS} activeHref="/ankauf" />
       {rows.length === 0 ? (
         <Empty>Noch keine Ankaufskandidaten.</Empty>
       ) : (
-        <div className="panel overflow-x-auto">
+        <div className="overflow-x-auto border-t border-[var(--line)]">
           <table className="table">
             <thead>
               <tr>

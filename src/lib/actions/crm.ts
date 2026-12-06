@@ -224,14 +224,23 @@ export async function createMailDraftAction(formData: FormData) {
      where id = $1 and garage_id = $2`,
     [leadId, session.garageId],
   );
+  const from = safeFrom(formData.get("from"));
   revalidatePath(`/crm/leads/${leadId}`);
-  redirect(`/crm/leads/${leadId}?draft=${row!.id}`);
+  redirect(
+    `/crm/leads/${leadId}?draft=${row!.id}${from ? `&from=${encodeURIComponent(from)}` : ""}`,
+  );
+}
+
+function safeFrom(raw: FormDataEntryValue | null): string {
+  const v = String(raw || "");
+  return v.startsWith("/") ? v : "";
 }
 
 export async function reviewMailDraftAction(formData: FormData) {
   const session = await requireSession();
   const draftId = String(formData.get("draft_id"));
   const leadId = String(formData.get("lead_id"));
+  const from = safeFrom(formData.get("from"));
   await sql(
     `update crm_mail_drafts
      set status = 'geprueft', reviewed_by = $3, reviewed_at = now(),
@@ -246,7 +255,9 @@ export async function reviewMailDraftAction(formData: FormData) {
     ],
   );
   revalidatePath(`/crm/leads/${leadId}`);
-  redirect(`/crm/leads/${leadId}?draft=${draftId}&reviewed=1`);
+  redirect(
+    `/crm/leads/${leadId}?draft=${draftId}&reviewed=1${from ? `&from=${encodeURIComponent(from)}` : ""}`,
+  );
 }
 
 export async function sendMailTestAction(formData: FormData) {
@@ -307,8 +318,11 @@ export async function sendMailTestAction(formData: FormData) {
      where id = $1 and garage_id = $2`,
     [leadId, session.garageId],
   );
+  const fromSent = safeFrom(formData.get("from"));
   revalidatePath(`/crm/leads/${leadId}`);
-  redirect(`/crm/leads/${leadId}?sent=1`);
+  redirect(
+    `/crm/leads/${leadId}?sent=1${fromSent ? `&from=${encodeURIComponent(fromSent)}` : ""}`,
+  );
 }
 
 export async function assignInboundMailAction(formData: FormData) {
@@ -428,8 +442,11 @@ export async function simulateReplyAction(formData: FormData) {
     [leadId, session.garageId, status, closeStatuses],
   );
 
+  const fromReply = safeFrom(formData.get("from"));
   revalidatePath(`/crm/leads/${leadId}`);
-  redirect(`/crm/leads/${leadId}?reply=1`);
+  redirect(
+    `/crm/leads/${leadId}?reply=1${fromReply ? `&from=${encodeURIComponent(fromReply)}` : ""}`,
+  );
 }
 
 export async function convertLeadAction(formData: FormData) {

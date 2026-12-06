@@ -125,7 +125,7 @@ export default async function EinstellungenPage({
         subtitle="Zentrale Garage-Config · persistent · serverseitig geprüft · Audit für Bank/Nummern/Berechtigungen"
       />
       {(params.ok || params.ai) && (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <p className="mb-4 flash">
           Gespeichert.
           {params.affected
             ? ` Betroffene zukünftige Termine: ${params.affected}.`
@@ -133,12 +133,16 @@ export default async function EinstellungenPage({
         </p>
       )}
 
-      <nav className="mb-4 flex flex-wrap gap-1">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-[var(--line)] pb-3">
         {tabs.map((t) => (
           <Link
             key={t.id}
             href={`/einstellungen?tab=${t.id}`}
-            className={tab === t.id ? "btn-primary" : "btn-secondary"}
+            className={
+              tab === t.id
+                ? "rounded-md bg-[var(--soft)] px-3 py-1.5 text-sm font-semibold text-[var(--ink)]"
+                : "rounded-md px-3 py-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+            }
           >
             {t.label}
           </Link>
@@ -146,7 +150,7 @@ export default async function EinstellungenPage({
       </nav>
 
       {tab === "garage" ? (
-        <form action={updateGarageProfileAction} className="panel grid gap-3 md:grid-cols-2">
+        <form action={updateGarageProfileAction} className="panel grid gap-4 md:grid-cols-2">
           <label className="text-sm">Name<input className="input mt-1" name="name" defaultValue={String(g.name || "")} required /></label>
           <label className="text-sm">Legal Name<input className="input mt-1" name="legal_name" defaultValue={String(g.legal_name || "")} required /></label>
           <label className="text-sm">Strasse<input className="input mt-1" name="street" defaultValue={String(g.street || "")} /></label>
@@ -319,7 +323,7 @@ export default async function EinstellungenPage({
                 <button className="btn-secondary" type="submit">Speichern</button>
                 <details className="text-sm">
                   <summary className="cursor-pointer text-[var(--muted)]">Vorschau</summary>
-                  <pre className="mt-2 whitespace-pre-wrap rounded bg-slate-50 p-2 text-xs">
+                  <pre className="mt-2 whitespace-pre-wrap border border-[var(--line)] bg-[var(--soft)] p-2 text-xs">
                     {(m.subject ? `Betreff: ${m.subject}\n\n` : "") + m.body}
                   </pre>
                 </details>
@@ -344,7 +348,7 @@ export default async function EinstellungenPage({
               {modules?.modules_inventory ? "Bestand deaktivieren" : "Bestand aktivieren"}
             </button>
           </form>
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">{ai.banner}</p>
+          <p className="flash-warn">{ai.banner}</p>
           <form action={saveAiSettingsAction} className="panel grid gap-3 md:grid-cols-2">
             <select className="input" name="enabled" defaultValue={ai.enabled ? "1" : "0"}>
               <option value="0">Deaktiviert</option>

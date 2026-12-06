@@ -3,6 +3,7 @@ import { PageHeader, StatusBadge } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { formatChf } from "@/lib/format";
+import { AreaTabs, BUERO_TABS } from "@/components/AreaTabs";
 
 export default async function VorlagenPage() {
   const session = await requireSession();
@@ -40,6 +41,7 @@ export default async function VorlagenPage() {
           </Link>
         }
       />
+      <AreaTabs items={BUERO_TABS} activeHref="/offerten/vorlagen" />
       <div className="grid gap-4 md:grid-cols-2">
         {templates.map((t) => (
           <section key={t.code} className="panel space-y-2">

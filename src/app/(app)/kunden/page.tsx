@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AreaTabs, KUNDEN_TABS } from "@/components/AreaTabs";
 import { PageHeader, Field, PrimaryLink } from "@/components/ui";
 import { createCustomerAction } from "@/lib/actions/customers";
 import { requireSession } from "@/lib/auth";
@@ -47,7 +48,8 @@ export default async function KundenPage({
         subtitle="Privat- und Firmenkunden der Garage"
         actions={<PrimaryLink href="#neu">Neuer Kunde</PrimaryLink>}
       />
-      <div className="panel mb-6 overflow-x-auto">
+      <AreaTabs items={KUNDEN_TABS} activeHref="/kunden" />
+      <div className="mb-6 overflow-x-auto border-t border-[var(--line)]">
         <table className="table">
           <thead>
             <tr>

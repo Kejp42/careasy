@@ -9,6 +9,7 @@ import { requireSession } from "@/lib/auth";
 import type { ImportPreviewRow } from "@/lib/crm";
 import { sqlOne } from "@/lib/db";
 import { resolveImportBatchPath } from "@/lib/safe-import-path";
+import { AreaTabs, AKQUISE_TABS } from "@/components/AreaTabs";
 
 export default async function CrmImportPage({
   searchParams,
@@ -56,9 +57,10 @@ export default async function CrmImportPage({
           </Link>
         }
       />
+      <AreaTabs items={AKQUISE_TABS} activeHref="/crm/import" />
 
       {params.error ? (
-        <p className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
+        <p className="mb-4 flash-warn">
           {params.error}
         </p>
       ) : null}

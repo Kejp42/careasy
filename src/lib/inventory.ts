@@ -95,6 +95,50 @@ export function money(n: number) {
   return Math.round(n * 100) / 100;
 }
 
+/** Nächster Schritt in der Bestandsliste / Akte (Verkaufsstatus ≠ Standzeit) */
+export function inventoryNextStep(opts: {
+  id: string;
+  status: string;
+  standDays: number | null;
+  margin: number | null;
+  hasOpenInternalWork?: boolean;
+  hasProspect?: boolean;
+  hasDossier?: boolean;
+}): { label: string; href: string; checkHint?: string } {
+  const base = `/bestand/${opts.id}`;
+  if (opts.status === "in_aufbereitung" || opts.hasOpenInternalWork) {
+    return { label: "Arbeit öffnen", href: base };
+  }
+  if (opts.status === "verkauft") {
+    return { label: "Akte öffnen", href: base };
+  }
+  if (opts.status === "reserviert") {
+    return {
+      label: opts.hasProspect ? "Verkauf vorbereiten" : "Käufer zuordnen",
+      href: `${base}?verkauf=1`,
+    };
+  }
+  // Interner Prüfwert: lange Standzeit oder knappe/negative Marge → prüfen
+  const longStand = (opts.standDays ?? 0) >= 40;
+  const weakMargin = opts.margin != null && opts.margin < 1500;
+  if (opts.status === "verfuegbar" && (longStand || weakMargin)) {
+    return {
+      label: "Verkauf prüfen",
+      href: opts.hasDossier ? base : `${base}?verkauf=1`,
+      checkHint: longStand
+        ? "Standzeit über Prüfwert"
+        : "Marge unter Prüfwert",
+    };
+  }
+  if (opts.status === "verfuegbar") {
+    return {
+      label: opts.hasProspect ? "Verkauf vorbereiten" : "Käufer zuordnen",
+      href: `${base}?verkauf=1`,
+    };
+  }
+  return { label: "Öffnen", href: base };
+}
+
 export function computeSaleTotals(salePrice: number, vatRate: number, regime: string) {
   if (regime === "befreit") {
     return { vat_total: 0, total: money(salePrice) };

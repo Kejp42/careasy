@@ -1,22 +1,69 @@
 import Link from "next/link";
-import { PageHeader, PrimaryLink, StatusBadge, Empty } from "@/components/ui";
+import {
+  AreaTabs,
+  AKQUISE_TABS,
+  buildReturnQuery,
+} from "@/components/AreaTabs";
+import { PageHeader, StatusBadge, Empty } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import {
   LEAD_STATUS_LABELS,
-  PRIORITY_LABELS,
   akquiseActionLabel,
   leadDisplayName,
 } from "@/lib/crm";
 import { sql } from "@/lib/db";
-import { formatDate } from "@/lib/format";
+
+function formatKm(km: number | null | undefined) {
+  if (km == null || Number.isNaN(Number(km))) return "–";
+  return `${String(Number(km)).replace(".", ",")} km`;
+}
 
 export default async function CrmPage({
   searchParams,
 }: {
-  searchParams: Promise<{ imported?: string; skipped?: string }>;
+  searchParams: Promise<{
+    imported?: string;
+    skipped?: string;
+    dist_from?: string;
+    dist_to?: string;
+    ort?: string;
+    branche?: string;
+    status?: string;
+  }>;
 }) {
   const session = await requireSession();
   const params = await searchParams;
+  const distFrom = params.dist_from?.trim() || "";
+  const distTo = params.dist_to?.trim() || "";
+  const ort = params.ort?.trim() || "";
+  const branche = params.branche?.trim() || "";
+  const status = params.status?.trim() || "";
+
+  const clauses: string[] = ["garage_id = $1"];
+  const values: unknown[] = [session.garageId];
+  let i = 2;
+
+  if (distFrom !== "") {
+    clauses.push(`distance_km >= $${i++}`);
+    values.push(Number(distFrom));
+  }
+  if (distTo !== "") {
+    clauses.push(`distance_km <= $${i++}`);
+    values.push(Number(distTo));
+  }
+  if (ort !== "") {
+    clauses.push(`city ilike $${i++}`);
+    values.push(`%${ort}%`);
+  }
+  if (branche !== "") {
+    clauses.push(`industry ilike $${i++}`);
+    values.push(`%${branche}%`);
+  }
+  if (status !== "") {
+    clauses.push(`conversation_status = $${i++}`);
+    values.push(status);
+  }
+
   const leads = await sql<{
     id: string;
     lead_type: string;
@@ -26,56 +73,60 @@ export default async function CrmPage({
     email: string | null;
     industry: string | null;
     need_hint: string | null;
-    source: string | null;
-    priority: string;
+    city: string | null;
+    distance_km: string | null;
     conversation_status: string;
     follow_up_at: string | null;
   }>(
     `select id, lead_type, company_name, first_name, last_name, email, industry,
-            need_hint, source, priority, conversation_status, follow_up_at::text
+            need_hint, city, distance_km::text, conversation_status, follow_up_at::text
      from crm_leads
-     where garage_id = $1
+     where ${clauses.join(" and ")}
      order by
        case when follow_up_at is not null and follow_up_at <= current_date then 0 else 1 end,
-       priority = 'hoch' desc,
+       distance_km nulls last,
        updated_at desc nulls last,
        created_at desc`,
-    [session.garageId],
+    values,
   );
 
-  const followUps = leads.filter(
-    (l) =>
-      l.follow_up_at &&
-      ["antwort_offen", "rueckfrage", "gesendet", "interesse"].includes(
-        l.conversation_status,
-      ),
-  );
   const unclear = await sql<{ c: number }>(
     `select count(*)::int as c from crm_mail_log
      where garage_id = $1 and needs_manual_review = true`,
     [session.garageId],
   );
-  const drafts = await sql<{ c: number }>(
-    `select count(*)::int as c from crm_mail_drafts
-     where garage_id = $1 and status in ('entwurf','geprueft')`,
-    [session.garageId],
-  );
+
+  const returnQs = buildReturnQuery({
+    dist_from: distFrom,
+    dist_to: distTo,
+    ort,
+    branche,
+    status,
+  });
+
+  const industries = [
+    ...new Set(leads.map((l) => l.industry).filter(Boolean) as string[]),
+  ].sort();
 
   return (
     <div>
       <PageHeader
         title="Akquise"
-        subtitle="Firmen, Mailentwürfe, Antworten und Wiedervorlagen"
+        subtitle="Firmenliste · Distanz, Ort, Branche, Status"
         actions={
           <div className="flex flex-wrap gap-2">
-            <PrimaryLink href="/crm/import">Excel importieren</PrimaryLink>
-            <Link className="btn-secondary" href="/crm/posteingang">
+            <Link className="btn-secondary" href="/crm/import">
+              Excel importieren
+            </Link>
+            <Link className="btn-ghost" href="/crm/posteingang">
               Antworten
               {(unclear[0]?.c || 0) > 0 ? ` (${unclear[0].c})` : ""}
             </Link>
           </div>
         }
       />
+
+      <AreaTabs items={AKQUISE_TABS} activeHref="/crm" />
 
       {params.imported ? (
         <p className="flash">
@@ -84,106 +135,110 @@ export default async function CrmPage({
         </p>
       ) : null}
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div className="panel">
-          <p className="text-sm text-[var(--muted)]">Wiedervorlagen fällig</p>
-          <p className="mt-1 text-2xl font-semibold">{followUps.length}</p>
-        </div>
-        <div className="panel">
-          <p className="text-sm text-[var(--muted)]">Mailentwürfe offen</p>
-          <p className="mt-1 text-2xl font-semibold">
-            {Number(drafts[0]?.c || 0)}
-          </p>
-        </div>
-        <div className="panel">
-          <p className="text-sm text-[var(--muted)]">Antworten ungeklärt</p>
-          <p className="mt-1 text-2xl font-semibold">
-            {Number(unclear[0]?.c || 0)}
-          </p>
-        </div>
-      </div>
-
-      {followUps.length > 0 ? (
-        <section className="panel mb-4">
-          <h3 className="mb-2 text-base font-semibold">Wiedervorlage</h3>
-          <ul className="space-y-2 text-sm">
-            {followUps.map((l) => (
-              <li key={l.id} className="flex flex-wrap items-center justify-between gap-2">
-                <Link className="font-medium hover:underline" href={`/crm/leads/${l.id}`}>
-                  {leadDisplayName(l)}
-                </Link>
-                <div className="flex items-center gap-2">
-                  <span className="text-[var(--muted)]">
-                    fällig {formatDate(l.follow_up_at)}
-                  </span>
-                  <StatusBadge>
-                    {LEAD_STATUS_LABELS[l.conversation_status] ||
-                      l.conversation_status}
-                  </StatusBadge>
-                  <Link href={`/crm/leads/${l.id}`} className="btn-ghost">
-                    {akquiseActionLabel(l.conversation_status)}
-                  </Link>
-                </div>
-              </li>
+      <form
+        method="get"
+        className="mb-5 grid gap-3 border border-[var(--line)] p-4 sm:grid-cols-2 lg:grid-cols-5"
+      >
+        <label className="text-sm">
+          <span className="mb-1 block text-[var(--muted)]">Distanz von (km)</span>
+          <input
+            className="field"
+            name="dist_from"
+            type="number"
+            step="0.1"
+            min="0"
+            defaultValue={distFrom}
+            placeholder="0"
+          />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-[var(--muted)]">Distanz bis (km)</span>
+          <input
+            className="field"
+            name="dist_to"
+            type="number"
+            step="0.1"
+            min="0"
+            defaultValue={distTo}
+            placeholder="5"
+          />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-[var(--muted)]">Ort</span>
+          <input className="field" name="ort" defaultValue={ort} placeholder="Mellingen" />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-[var(--muted)]">Branche</span>
+          <input
+            className="field"
+            name="branche"
+            defaultValue={branche}
+            placeholder="Gartenbau"
+            list="branche-list"
+          />
+          <datalist id="branche-list">
+            {industries.map((ind) => (
+              <option key={ind} value={ind} />
             ))}
-          </ul>
-        </section>
-      ) : null}
+            <option value="Gartenbau" />
+          </datalist>
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-[var(--muted)]">Status</span>
+          <select className="field" name="status" defaultValue={status}>
+            <option value="">Alle</option>
+            {Object.entries(LEAD_STATUS_LABELS).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-5">
+          <button className="btn-primary" type="submit">
+            Filtern
+          </button>
+          <Link href="/crm" className="btn-ghost">
+            Zurücksetzen
+          </Link>
+        </div>
+      </form>
 
-      <div className="panel overflow-x-auto">
-        <h3 className="mb-3 text-base font-semibold">Firmen</h3>
-        {leads.length === 0 ? (
-          <Empty>Noch keine Firmen. Excel-Firmenliste importieren.</Empty>
-        ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Firma / Kontakt</th>
-                <th>Branche / Bedarf</th>
-                <th>Quelle</th>
-                <th>Priorität</th>
-                <th>Status</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {leads.map((l) => (
-                <tr key={l.id}>
-                  <td>
-                    <Link
-                      className="font-medium hover:underline"
-                      href={`/crm/leads/${l.id}`}
-                    >
-                      {leadDisplayName(l)}
-                    </Link>
-                    <div className="text-[var(--muted)]">{l.email || "–"}</div>
-                  </td>
-                  <td>
-                    {[l.industry, l.need_hint].filter(Boolean).join(" · ") || "–"}
-                  </td>
-                  <td>{l.source || "–"}</td>
-                  <td>
-                    <StatusBadge>
-                      {PRIORITY_LABELS[l.priority] || l.priority}
-                    </StatusBadge>
-                  </td>
-                  <td>
+      {leads.length === 0 ? (
+        <Empty>Keine Firmen für diese Filter. Excel-Firmenliste importieren.</Empty>
+      ) : (
+        <ul className="border-t border-[var(--line)]">
+          {leads.map((l) => {
+            const detailHref = `/crm/leads/${l.id}${returnQs ? `?from=${encodeURIComponent(`/crm${returnQs}`)}` : ""}`;
+            return (
+              <li key={l.id} className="list-row">
+                <div className="min-w-0 flex-1">
+                  <Link
+                    className="font-medium hover:underline"
+                    href={detailHref}
+                  >
+                    {leadDisplayName(l)}
+                  </Link>
+                  <p className="mt-0.5 text-sm text-[var(--muted)]">
+                    {[l.industry, l.city, formatKm(l.distance_km != null ? Number(l.distance_km) : null)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <div className="mt-1.5">
                     <StatusBadge>
                       {LEAD_STATUS_LABELS[l.conversation_status] ||
                         l.conversation_status}
                     </StatusBadge>
-                  </td>
-                  <td>
-                    <Link href={`/crm/leads/${l.id}`} className="btn-ghost">
-                      {akquiseActionLabel(l.conversation_status)}
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+                  </div>
+                </div>
+                <Link href={detailHref} className="btn-primary shrink-0">
+                  {akquiseActionLabel(l.conversation_status)}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

@@ -72,31 +72,15 @@ export default async function AssistentPage({
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <StatusBadge tone={ai.connected ? "ok" : "warn"}>
-          {ai.connected ? "KI verbunden" : "KI nicht verbunden"}
-        </StatusBadge>
+      <div className="mb-6 space-y-2">
         <StatusBadge>
-          {ai.provider} / {ai.model}
+          {ai.connected ? "KI verbunden" : "KI nicht verbunden · Testmodus"}
         </StatusBadge>
-        {ai.hasKey ? (
-          <StatusBadge tone="info">Schlüssel {ai.keyHint}</StatusBadge>
-        ) : (
-          <StatusBadge>Kein API-Schlüssel</StatusBadge>
-        )}
-        <StatusBadge>
-          Nutzung {ai.usageCount}
-          {ai.monthlyLimit != null
-            ? ` · Limit CHF ${ai.monthlyLimit.toFixed(2)}`
-            : ""}
-        </StatusBadge>
+        <p className="text-sm text-[var(--muted)]">{ai.banner}</p>
       </div>
-      <p className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-        {ai.banner}
-      </p>
 
       {params.ok ? (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <p className="mb-4 flash">
           Entwurf: {params.ok}
         </p>
       ) : null}
@@ -122,7 +106,7 @@ export default async function AssistentPage({
             {examples.map((ex) => (
               <Link
                 key={ex}
-                className="rounded-md bg-slate-100 px-2 py-1 hover:bg-slate-200"
+                className="btn-ghost"
                 href={`/assistent?q=${encodeURIComponent(ex)}`}
               >
                 {ex}
@@ -293,7 +277,7 @@ export default async function AssistentPage({
                   <p className="mt-1 text-xs text-[var(--muted)]">{d.rationale}</p>
                 ) : null}
                 {typeof payload.body === "string" ? (
-                  <pre className="mt-2 whitespace-pre-wrap rounded-md bg-slate-50 p-2 text-xs">
+                  <pre className="mt-2 whitespace-pre-wrap border border-[var(--line)] bg-[var(--soft)] p-2 text-xs">
                     {payload.body}
                   </pre>
                 ) : null}

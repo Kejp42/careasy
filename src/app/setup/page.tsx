@@ -28,7 +28,7 @@ export default async function SetupPage({
           Administrator fest (Passwort min. 10 Zeichen).
         </p>
         {params.error ? (
-          <p className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
+          <p className="mt-4 flash-warn">
             {params.error}
           </p>
         ) : null}

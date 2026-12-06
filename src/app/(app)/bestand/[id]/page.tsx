@@ -24,11 +24,14 @@ export default async function BestandDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ probefahrt?: string }>;
+  searchParams: Promise<{ probefahrt?: string; verkauf?: string; from?: string }>;
 }) {
   const session = await requireSession();
   const { id } = await params;
   const sp = await searchParams;
+  const backHref =
+    sp.from && sp.from.startsWith("/") ? sp.from : "/bestand";
+  const showSale = sp.verkauf === "1";
 
   const garage = await sqlOne<{ modules_inventory: boolean; default_vat_rate: string }>(
     `select modules_inventory, default_vat_rate from garages where id = $1`,
@@ -144,61 +147,182 @@ export default async function BestandDetailPage({
   const photo = v.photos?.[0];
   const today = new Date().toISOString().slice(0, 10);
 
+  const openInternal = internalOrders.filter((o) => o.status !== "abgeholt");
+  const saleReady =
+    v.status === "verfuegbar" || v.status === "reserviert" || showSale;
+
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         title={`${v.make} ${v.model}`}
-        subtitle={[v.plate, v.year ? `Bj. ${v.year}` : null, v.vin]
+        subtitle={[v.plate, v.year ? `Bj. ${v.year}` : null]
           .filter(Boolean)
           .join(" · ")}
         actions={
+          <Link className="btn-secondary" href={backHref}>
+            Zurück zur Liste
+          </Link>
+        }
+      />
+
+      {sp.probefahrt === "ok" ? (
+        <p className="flash">Probefahrt im Kalender eingetragen.</p>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge>
+          {INVENTORY_STATUS_LABELS[v.status as InventoryStatus] ?? v.status}
+        </StatusBadge>
+        <span className="text-sm text-[var(--muted)]">
+          Standzeit {days != null ? `${days} Tage` : "–"}
+        </span>
+        {openInternal.length > 0 ? (
+          <StatusBadge>
+            Offene Arbeit: {openInternal[0].title}
+          </StatusBadge>
+        ) : null}
+      </div>
+
+      <section className="border border-[var(--line)] p-4">
+        <h3 className="mb-2 text-base font-semibold">
+          {openInternal.length > 0
+            ? "Arbeit öffnen"
+            : saleReady
+              ? "Verkauf vorbereiten"
+              : "Nächster Schritt"}
+        </h3>
+        {openInternal.length > 0 ? (
           <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/auftraege/${openInternal[0].id}`}
+              className="btn-primary"
+            >
+              Auftrag {openInternal[0].number}
+            </Link>
             {accidentCase ? (
               <Link className="btn-secondary" href={`/unfall/${accidentCase.id}`}>
                 Unfallakte
               </Link>
             ) : null}
-            {dossier ? (
-              <Link className="btn-secondary" href={`/dossier/${dossier.id}`}>
-                Verkaufsdossier
-              </Link>
-            ) : null}
-            <Link className="btn-secondary" href="/bestand">
-              Zurück
-            </Link>
           </div>
-        }
-      />
-
-      {sp.probefahrt === "ok" ? (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-          Probefahrt im Kalender eingetragen.
-        </p>
-      ) : null}
-
-      <div className="mb-4 flex flex-wrap gap-2">
-        <StatusBadge
-          tone={
-            v.status === "verfuegbar"
-              ? "ok"
-              : v.status === "in_aufbereitung"
-                ? "warn"
-                : v.status === "reserviert"
-                  ? "info"
-                  : "neutral"
-          }
-        >
-          {INVENTORY_STATUS_LABELS[v.status as InventoryStatus] ?? v.status}
-        </StatusBadge>
-        <StatusBadge>{days != null ? `${days} Standtage` : "Standtage –"}</StatusBadge>
-        <StatusBadge tone={margin != null && margin >= 0 ? "ok" : "warn"}>
-          Marge {margin != null ? formatChf(margin) : "–"}
-        </StatusBadge>
-      </div>
+        ) : saleReady ? (
+          <div className="space-y-4">
+            <p className="text-sm text-[var(--muted)]">
+              Käufer und Preis wählen · Vorschau ohne interne Kosten · speichern
+            </p>
+            <form
+              action={createSalesOfferAction}
+              className="grid gap-3 sm:grid-cols-2"
+              id="verkauf"
+            >
+              <input type="hidden" name="inventory_vehicle_id" value={v.id} />
+              <label className="text-sm sm:col-span-2">
+                <span className="mb-1 block text-[var(--muted)]">Käufer</span>
+                <select
+                  className="field"
+                  name="prospect_id"
+                  required={prospects.length > 0}
+                  defaultValue={prospects[0]?.id || ""}
+                >
+                  <option value="">
+                    {prospects.length > 0 ? "Käufer wählen" : "Zuerst Interessent erfassen"}
+                  </option>
+                  {prospects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {[p.first_name, p.last_name].filter(Boolean).join(" ") ||
+                        p.company_name ||
+                        p.email ||
+                        p.id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm">
+                <span className="mb-1 block text-[var(--muted)]">Preis CHF</span>
+                <input
+                  className="field"
+                  name="sale_price"
+                  type="number"
+                  step="0.01"
+                  required
+                  defaultValue={v.sale_price ?? v.asking_price ?? ""}
+                />
+              </label>
+              <label className="text-sm">
+                <span className="mb-1 block text-[var(--muted)]">MWST %</span>
+                <input
+                  className="field"
+                  name="vat_rate"
+                  type="number"
+                  step="0.01"
+                  defaultValue={garage.default_vat_rate}
+                />
+              </label>
+              <label className="text-sm sm:col-span-2">
+                <span className="mb-1 block text-[var(--muted)]">Steuerregime</span>
+                <select className="field" name="tax_regime" defaultValue="normal">
+                  {Object.entries(TAX_REGIME_LABELS).map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="hint-box sm:col-span-2">
+                <p className="mb-1 font-medium text-[var(--ink)]">Vorschau für Käufer</p>
+                <p>
+                  {v.make} {v.model}
+                  {v.plate ? ` · ${v.plate}` : ""} ·{" "}
+                  {formatChf(v.sale_price ?? v.asking_price)}
+                </p>
+                <p className="mt-1">
+                  Freigegebene Unterlagen
+                  {dossier ? (
+                    <>
+                      {" "}
+                      ·{" "}
+                      <Link href={`/dossier/${dossier.id}`} className="btn-link">
+                        Verkaufsdossier
+                      </Link>
+                    </>
+                  ) : (
+                    " · noch kein Dossier"
+                  )}
+                  {accidentCase ? (
+                    <>
+                      {" "}
+                      ·{" "}
+                      <Link href={`/unfall/${accidentCase.id}`} className="btn-link">
+                        Unfallakte
+                      </Link>
+                    </>
+                  ) : null}
+                </p>
+                <p className="mt-1 text-xs">
+                  Interne Kosten und Marge (
+                  {margin != null ? formatChf(margin) : "–"}) nur in der Akte.
+                </p>
+              </div>
+              <button className="btn-primary sm:col-span-2" type="submit">
+                Verkaufsofferte speichern
+              </button>
+            </form>
+            {prospects.length === 0 ? (
+              <p className="text-sm text-[var(--muted)]">
+                Noch kein Käufer – unten Interessent hinzufügen, dann hier zuordnen.
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--muted)]">
+            Status und Stammdaten unten pflegen.
+          </p>
+        )}
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="panel overflow-hidden p-0">
-          <div className="aspect-[16/10] bg-slate-100">
+          <div className="aspect-[16/10] bg-[var(--soft)]">
             {photo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={photo} alt="" className="h-full w-full object-cover" />
@@ -351,7 +475,7 @@ export default async function BestandDetailPage({
           </h3>
           <ul className="space-y-2 text-sm">
             {prospects.map((p) => (
-              <li key={p.id} className="rounded-lg bg-slate-50 p-2">
+              <li key={p.id} className="border border-[var(--line)] p-2">
                 <div className="font-medium">
                   {[p.first_name, p.last_name].filter(Boolean).join(" ") ||
                     p.company_name ||
@@ -386,7 +510,7 @@ export default async function BestandDetailPage({
           </h3>
           <ul className="space-y-2 text-sm">
             {testDrives.map((t) => (
-              <li key={t.id} className="rounded-lg bg-violet-50 p-2">
+              <li key={t.id} className="border border-[var(--line)] p-2">
                 <div className="font-medium">{t.title}</div>
                 <div className="text-[var(--muted)]">
                   {formatDateTime(t.starts_at)} · {t.employee_name || "ohne MA"}
@@ -400,8 +524,12 @@ export default async function BestandDetailPage({
           <form action={scheduleTestDriveAction} className="grid gap-2 border-t border-[var(--line)] pt-3 md:grid-cols-2">
             <input type="hidden" name="inventory_vehicle_id" value={v.id} />
             <label className="text-sm md:col-span-2">
-              Interessent
-              <select className="input mt-1" name="prospect_id" defaultValue="">
+              Interessent für Probefahrt
+              <select
+                className="field mt-1"
+                name="test_drive_prospect_id"
+                defaultValue=""
+              >
                 <option value="">– optional –</option>
                 {prospects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -449,7 +577,10 @@ export default async function BestandDetailPage({
           <ul className="space-y-2 text-sm">
             {salesOffers.map((o) => (
               <li key={o.id}>
-                <Link className="font-medium text-[var(--accent)]" href={`/bestand/verkaufsofferten/${o.id}`}>
+                <Link
+                  className="font-medium hover:underline"
+                  href={`/bestand/verkaufsofferten/${o.id}`}
+                >
                   {o.number} · {o.title}
                 </Link>
                 <div className="text-[var(--muted)]">
@@ -458,61 +589,16 @@ export default async function BestandDetailPage({
               </li>
             ))}
             {salesOffers.length === 0 ? (
-              <li className="text-[var(--muted)]">Keine Verkaufsofferten.</li>
+              <li className="text-[var(--muted)]">
+                Noch keine Offerten – oben Verkauf vorbereiten.
+              </li>
             ) : null}
           </ul>
-          <form action={createSalesOfferAction} className="grid gap-2 border-t border-[var(--line)] pt-3 md:grid-cols-2">
-            <input type="hidden" name="inventory_vehicle_id" value={v.id} />
-            <label className="text-sm md:col-span-2">
-              Interessent
-              <select className="input mt-1" name="prospect_id" defaultValue="">
-                <option value="">– optional –</option>
-                {prospects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {[p.first_name, p.last_name].filter(Boolean).join(" ") || p.id}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm">
-              Verkaufspreis
-              <input
-                className="input mt-1"
-                name="sale_price"
-                type="number"
-                step="0.01"
-                required
-                defaultValue={v.sale_price ?? v.asking_price ?? ""}
-              />
-            </label>
-            <label className="text-sm">
-              MWST %
-              <input
-                className="input mt-1"
-                name="vat_rate"
-                type="number"
-                step="0.01"
-                defaultValue={garage.default_vat_rate}
-              />
-            </label>
-            <label className="text-sm md:col-span-2">
-              Steuerregime
-              <select className="input mt-1" name="tax_regime" defaultValue="normal">
-                {Object.entries(TAX_REGIME_LABELS).map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm md:col-span-2">
-              Notiz
-              <input className="input mt-1" name="notes" />
-            </label>
-            <button className="btn-primary md:col-span-2" type="submit">
-              Verkaufsofferte erstellen
-            </button>
-          </form>
+          {!saleReady ? (
+            <Link href={`?verkauf=1`} className="btn-secondary">
+              Verkauf vorbereiten
+            </Link>
+          ) : null}
         </section>
 
         <section className="panel space-y-3">
@@ -524,7 +610,7 @@ export default async function BestandDetailPage({
           </p>
           <ul className="space-y-2 text-sm">
             {internalOrders.map((o) => (
-              <li key={o.id} className="rounded-lg bg-stone-100 p-2">
+              <li key={o.id} className="border border-[var(--line)] p-2">
                 <Link className="font-medium text-[var(--accent)]" href={`/auftraege/${o.id}`}>
                   {o.number} · {o.title}
                 </Link>

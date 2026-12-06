@@ -28,11 +28,11 @@ export function CalendarGrid({
       className="cal-grid overflow-x-auto"
       style={{ ["--cols" as string]: String(days.length) }}
     >
-      <div className="cal-cell bg-slate-50 text-xs font-medium text-[var(--muted)]">
+      <div className="cal-cell bg-[var(--soft)] text-xs font-medium text-[var(--muted)]">
         Zeit
       </div>
       {days.map((d) => (
-        <div key={d.dayKey} className="cal-cell bg-slate-50 text-sm font-semibold">
+        <div key={d.dayKey} className="cal-cell bg-[var(--soft)] text-sm font-semibold">
           {d.dayLabel}
         </div>
       ))}

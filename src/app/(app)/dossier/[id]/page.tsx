@@ -120,7 +120,7 @@ export default async function VerkaufsdossierPage({
       />
 
       {sp.ok ? (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <p className="mb-4 flash">
           Dossier {sp.ok}.
         </p>
       ) : null}
@@ -144,7 +144,7 @@ export default async function VerkaufsdossierPage({
           <h3 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
             Öffentlich / überprüfbar
           </h3>
-          <pre className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">
+          <pre className="whitespace-pre-wrap border border-[var(--line)] bg-[var(--soft)] p-3 text-sm">
             {d.public_summary || "–"}
           </pre>
           <div>
@@ -164,7 +164,7 @@ export default async function VerkaufsdossierPage({
             <div className="font-medium">Arbeiten</div>
             <ul className="mt-1 space-y-2">
               {works.map((w, i) => (
-                <li key={i} className="rounded bg-slate-50 p-2">
+                <li key={i} className="border border-[var(--line)] bg-[var(--soft)] p-2">
                   {formatDate(w.work_date)} · {w.description}
                   <span className="text-[var(--muted)]">
                     {" "}
@@ -227,7 +227,7 @@ export default async function VerkaufsdossierPage({
             </div>
             <div>
               <div className="text-[var(--muted)]">Erwartete Marge</div>
-              <div className="font-medium text-emerald-800">
+              <div className="font-medium">
                 {formatChf(d.expected_margin)}
               </div>
             </div>
@@ -238,7 +238,7 @@ export default async function VerkaufsdossierPage({
               </div>
             </div>
           </div>
-          <pre className="whitespace-pre-wrap rounded-lg bg-amber-50 p-3 text-amber-950">
+          <pre className="whitespace-pre-wrap border border-[var(--line)] bg-[var(--soft)] p-3">
             {d.internal_notes || "–"}
           </pre>
           <p className="text-xs text-[var(--muted)]">

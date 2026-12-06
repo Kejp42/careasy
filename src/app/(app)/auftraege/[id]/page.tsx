@@ -105,8 +105,16 @@ export default async function AuftragDetailPage({
     smsPreview = await previewPickupSms(session.garageId, wo.id);
   }
 
+  const needsInvoice =
+    !wo.is_internal &&
+    wo.status === "abgeholt" &&
+    ["keine", "offen"].includes(wo.invoice_status) &&
+    !invoice;
+  const needsSms = wo.status === "abholbereit" && !!smsPreview;
+  const needsApproval = wo.extra_work_status === "beantragt" || wo.status === "wartet_freigabe";
+
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         title={`Auftrag ${wo.number}`}
         subtitle={
@@ -121,48 +129,70 @@ export default async function AuftragDetailPage({
                 Zum Bestand
               </Link>
             ) : null}
-            <Link className="btn-secondary" href="/auftraege">
-              Alle Aufträge
+            <Link className="btn-secondary" href="/werkstatt">
+              Zur Arbeitsliste
             </Link>
           </div>
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <StatusBadge
-          tone={wo.status === "abholbereit" ? "ok" : wo.status === "wartet_freigabe" ? "warn" : "info"}
-        >
-          {WORK_ORDER_STATUS_LABELS[wo.status]}
-        </StatusBadge>
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge>{WORK_ORDER_STATUS_LABELS[wo.status]}</StatusBadge>
         {wo.is_internal ? (
-          <StatusBadge tone="warn">
-            Intern · Kosten {formatChf(wo.allocated_cost)}
-          </StatusBadge>
+          <StatusBadge>Intern · Kosten {formatChf(wo.allocated_cost)}</StatusBadge>
         ) : (
           <StatusBadge>Rechnung: {wo.invoice_status}</StatusBadge>
         )}
-        <StatusBadge
-          tone={
-            wo.extra_work_status === "beantragt"
-              ? "warn"
-              : wo.extra_work_status === "freigegeben"
-                ? "ok"
-                : "neutral"
-          }
-        >
-          Zusatz: {wo.extra_work_status}
-        </StatusBadge>
-        {wo.planned_pickup_at ? (
-          <span className="text-sm text-[var(--muted)]">
-            Geplante Abholung {formatDateTime(wo.planned_pickup_at)}
-          </span>
+        {wo.extra_work_status && wo.extra_work_status !== "keine" ? (
+          <StatusBadge>Zusatz: {wo.extra_work_status}</StatusBadge>
         ) : null}
       </div>
 
+      {/* Passende Hauptaktion oben */}
+      {needsInvoice ? (
+        <section className="border border-[var(--line)] p-4">
+          <h3 className="mb-2 text-base font-semibold">Noch abzurechnen</h3>
+          <p className="mb-3 text-sm text-[var(--muted)]">
+            Auftrag erledigt – Rechnung vorbereiten.
+          </p>
+          <form action={createInvoiceFromWorkOrderAction}>
+            <input type="hidden" name="work_order_id" value={wo.id} />
+            <button className="btn-primary" type="submit">
+              Rechnung vorbereiten
+            </button>
+          </form>
+        </section>
+      ) : null}
+
+      {needsSms ? (
+        <section className="border border-[var(--line)] p-4">
+          <h3 className="mb-2 text-base font-semibold">SMS vorbereiten</h3>
+          <p className="mb-2 text-sm text-[var(--muted)]">
+            Empfänger: {smsPreview!.toPhone} · Testmodus
+          </p>
+          <div className="mb-3 whitespace-pre-wrap border border-[var(--line)] bg-[var(--soft)] p-3 text-sm">
+            {smsPreview!.body}
+          </div>
+          <form action={sendPickupSmsTestAction}>
+            <input type="hidden" name="work_order_id" value={wo.id} />
+            <button className="btn-primary" type="submit">
+              Test-SMS protokollieren
+            </button>
+          </form>
+        </section>
+      ) : null}
+
+      {needsApproval ? (
+        <section className="border border-[var(--line)] p-4">
+          <h3 className="mb-2 text-base font-semibold">Freigabe öffnen</h3>
+          <p className="text-sm text-[var(--muted)]">
+            Zusatzarbeit oder Freigabe ausstehend – unten speichern.
+          </p>
+        </section>
+      ) : null}
+
       {sp.sms === "ok" ? (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-          Abhol-SMS im Testmodus protokolliert (kein Live-Versand).
-        </p>
+        <p className="flash">Abhol-SMS im Testmodus protokolliert (kein Live-Versand).</p>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -179,7 +209,10 @@ export default async function AuftragDetailPage({
                 </option>
               ))}
             </select>
-            <button className="btn-primary" type="submit">
+            <button
+              className={needsInvoice || needsSms ? "btn-secondary" : "btn-primary"}
+              type="submit"
+            >
               Speichern
             </button>
           </form>
@@ -203,7 +236,7 @@ export default async function AuftragDetailPage({
                 <div className="text-[var(--muted)]">Empfänger (Demo)</div>
                 <div className="font-medium">{smsPreview.toPhone}</div>
               </div>
-              <div className="rounded-lg bg-slate-50 p-3 whitespace-pre-wrap">
+              <div className="whitespace-pre-wrap border border-[var(--line)] bg-[var(--soft)] p-3">
                 {smsPreview.body}
               </div>
               <form action={sendPickupSmsTestAction}>
@@ -248,7 +281,9 @@ export default async function AuftragDetailPage({
               : ""}
           </p>
           {wo.extra_work_note ? (
-            <p className="mb-3 rounded-lg bg-slate-50 p-2 text-sm">{wo.extra_work_note}</p>
+            <p className="mb-3 border border-[var(--line)] bg-[var(--soft)] p-2 text-sm">
+              {wo.extra_work_note}
+            </p>
           ) : null}
           <form action={setExtraWorkApprovalAction} className="space-y-3">
             <input type="hidden" name="work_order_id" value={wo.id} />
@@ -303,7 +338,7 @@ export default async function AuftragDetailPage({
                   {" "}
                   ·{" "}
                   <Link
-                    className="text-[var(--accent)]"
+                    className="btn-link"
                     href={`/bestand/${wo.inventory_vehicle_id}`}
                   >
                     Bestandsfahrzeug
@@ -315,6 +350,10 @@ export default async function AuftragDetailPage({
             <Link className="btn-primary" href={`/rechnungen/${invoice.id}`}>
               Rechnung {invoice.number} öffnen
             </Link>
+          ) : needsInvoice ? (
+            <p className="text-sm text-[var(--muted)]">
+              Hauptaktion oben: Rechnung vorbereiten.
+            </p>
           ) : (
             <form action={createInvoiceFromWorkOrderAction}>
               <input type="hidden" name="work_order_id" value={wo.id} />
