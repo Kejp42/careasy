@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AreaTabs, BUERO_TABS } from "@/components/AreaTabs";
 import { PageHeader, StatusBadge } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
@@ -32,7 +33,8 @@ export default async function RechnungenPage() {
         title="Rechnungen"
         subtitle="Fortlaufende Nummern und Schweizer QR-Zahlteil"
       />
-      <div className="panel overflow-x-auto">
+      <AreaTabs items={BUERO_TABS} activeHref="/rechnungen" />
+      <div className="overflow-x-auto border-t border-[var(--line)]">
         <table className="table">
           <thead>
             <tr>

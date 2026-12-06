@@ -1,25 +1,26 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AreaTabs, FAHRZEUGE_TABS } from "@/components/AreaTabs";
 import { PageHeader, StatusBadge, Empty } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { sql, sqlOne } from "@/lib/db";
-import { formatChf } from "@/lib/format";
 import {
   INVENTORY_STATUS_LABELS,
   calculatedMargin,
+  inventoryNextStep,
   standDays,
   type InventoryStatus,
 } from "@/lib/inventory";
 
-function statusTone(status: string): "neutral" | "warn" | "ok" | "info" {
-  if (status === "verfuegbar") return "ok";
-  if (status === "in_aufbereitung") return "warn";
-  if (status === "reserviert") return "info";
-  return "neutral";
-}
-
-export default async function BestandPage() {
+export default async function BestandPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string; status?: string }>;
+}) {
   const session = await requireSession();
+  const params = await searchParams;
+  const statusFilter = params.status?.trim() || "";
+
   const garage = await sqlOne<{ modules_inventory: boolean }>(
     `select modules_inventory from garages where id = $1`,
     [session.garageId],
@@ -32,18 +33,19 @@ export default async function BestandPage() {
     make: string;
     model: string;
     year: number | null;
-    first_registration: string | null;
     mileage_km: number | null;
     purchase_price: string | null;
     prep_cost: string | null;
     sale_price: string | null;
     asking_price: string | null;
     status: string;
-    photos: string[] | null;
     acquired_at: string | null;
   }>(
-    `select * from inventory_vehicles
+    `select id, plate, make, model, year, mileage_km, purchase_price, prep_cost,
+            sale_price, asking_price, status, acquired_at::text
+     from inventory_vehicles
      where garage_id = $1
+       ${statusFilter ? "and status = $2" : ""}
      order by
        case status
          when 'in_aufbereitung' then 1
@@ -51,92 +53,128 @@ export default async function BestandPage() {
          when 'reserviert' then 3
          else 4 end,
        acquired_at desc`,
-    [session.garageId],
+    statusFilter ? [session.garageId, statusFilter] : [session.garageId],
+  );
+
+  const meta = await Promise.all(
+    vehicles.map(async (v) => {
+      const [prospects, internalOpen, dossier] = await Promise.all([
+        sqlOne<{ c: number }>(
+          `select count(*)::int as c from inventory_prospects
+           where inventory_vehicle_id = $1 and garage_id = $2`,
+          [v.id, session.garageId],
+        ),
+        sqlOne<{ c: number }>(
+          `select count(*)::int as c from work_orders
+           where inventory_vehicle_id = $1 and garage_id = $2
+             and is_internal = true
+             and status not in ('abgeholt')`,
+          [v.id, session.garageId],
+        ),
+        sqlOne<{ id: string }>(
+          `select id from sales_dossiers
+           where inventory_vehicle_id = $1 and garage_id = $2 limit 1`,
+          [v.id, session.garageId],
+        ).catch(() => null),
+      ]);
+      const days = standDays(v.acquired_at);
+      const margin = calculatedMargin(v);
+      const next = inventoryNextStep({
+        id: v.id,
+        status: v.status,
+        standDays: days,
+        margin,
+        hasOpenInternalWork: Number(internalOpen?.c || 0) > 0,
+        hasProspect: Number(prospects?.c || 0) > 0,
+        hasDossier: !!dossier,
+      });
+      return { v, days, next };
+    }),
   );
 
   return (
     <div>
       <PageHeader
-        title="Fahrzeugbestand"
-        subtitle="Fotos, Kosten, Standtage und Marge · Interessenten, Probefahrten, Verkaufsofferten"
+        title="Fahrzeuge"
+        subtitle="Bestand · Standzeit und Verkaufsstatus getrennt"
         actions={
-          <Link className="btn-primary" href="/bestand/neu">
-            Fahrzeug erfassen
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link className="btn-secondary" href="/ausweis">
+              Ausweis erfassen
+            </Link>
+            <Link className="btn-primary" href="/bestand/neu">
+              Manuell erfassen
+            </Link>
+          </div>
         }
       />
 
-      {vehicles.length === 0 ? (
+      <AreaTabs items={FAHRZEUGE_TABS} activeHref="/bestand" />
+
+      <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
+        <label className="text-sm">
+          <span className="mb-1 block text-[var(--muted)]">Verkaufsstatus</span>
+          <select className="field" name="status" defaultValue={statusFilter}>
+            <option value="">Alle</option>
+            {Object.entries(INVENTORY_STATUS_LABELS).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="btn-ghost" type="submit">
+          Filtern
+        </button>
+        {statusFilter ? (
+          <Link href="/bestand" className="btn-link text-sm">
+            Zurücksetzen
+          </Link>
+        ) : null}
+      </form>
+
+      {meta.length === 0 ? (
         <Empty>Noch keine Bestandsfahrzeuge.</Empty>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {vehicles.map((v) => {
-            const photo = v.photos?.[0];
-            const days = standDays(v.acquired_at);
-            const margin = calculatedMargin(v);
+        <ul className="border-t border-[var(--line)]">
+          {meta.map(({ v, days, next }) => {
             const label =
               INVENTORY_STATUS_LABELS[v.status as InventoryStatus] ?? v.status;
+            const from = statusFilter
+              ? `?from=${encodeURIComponent(`/bestand?status=${statusFilter}`)}`
+              : "";
             return (
-              <Link
-                key={v.id}
-                href={`/bestand/${v.id}`}
-                className="panel block overflow-hidden p-0 transition hover:border-[var(--accent)]"
-              >
-                <div className="aspect-[16/10] bg-slate-100">
-                  {photo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={photo}
-                      alt={`${v.make} ${v.model}`}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-sm text-[var(--muted)]">
-                      Kein Foto
-                    </div>
-                  )}
-                </div>
-                <div className="space-y-2 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="font-display text-lg font-semibold">
-                        {v.make} {v.model}
-                      </div>
-                      <div className="text-sm text-[var(--muted)]">
-                        {[v.plate, v.year ? `Bj. ${v.year}` : null, v.mileage_km != null ? `${v.mileage_km.toLocaleString("de-CH")} km` : null]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </div>
-                    </div>
-                    <StatusBadge tone={statusTone(v.status)}>{label}</StatusBadge>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div>
-                      <div className="text-[var(--muted)]">Verkauf</div>
-                      <div className="font-medium">
-                        {formatChf(v.sale_price ?? v.asking_price)}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[var(--muted)]">Marge</div>
-                      <div className="font-medium">
-                        {margin != null ? formatChf(margin) : "–"}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[var(--muted)]">Standtage</div>
-                      <div className="font-medium">{days != null ? days : "–"}</div>
-                    </div>
-                    <div>
-                      <div className="text-[var(--muted)]">Aufbereitung</div>
-                      <div className="font-medium">{formatChf(v.prep_cost)}</div>
-                    </div>
+              <li key={v.id} className="list-row">
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/bestand/${v.id}${from}`}
+                    className="font-medium hover:underline"
+                  >
+                    {v.make} {v.model}
+                  </Link>
+                  <p className="text-sm text-[var(--muted)]">
+                    {[
+                      v.plate,
+                      v.year ? `Bj. ${v.year}` : null,
+                      days != null ? `${days} Tage Standzeit` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    <StatusBadge>{label}</StatusBadge>
+                    {next.checkHint ? (
+                      <StatusBadge>{next.checkHint}</StatusBadge>
+                    ) : null}
                   </div>
                 </div>
-              </Link>
+                <Link href={next.href} className="btn-primary shrink-0">
+                  {next.label}
+                </Link>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );

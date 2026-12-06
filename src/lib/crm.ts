@@ -1,31 +1,88 @@
 export const LEAD_STATUS_LABELS: Record<string, string> = {
-  neu: "Mail vorbereiten",
+  neu: "Nicht kontaktiert",
   entwurf: "Entwurf bereit",
   gesendet: "Kontaktiert",
   antwort_offen: "Antwort offen",
   rueckfrage: "Nachfassen",
-  interesse: "Antwort da",
+  interesse: "Antwort erhalten",
   absage: "Absage",
   zusage: "Zusage",
   geschlossen: "Geschlossen",
 };
 
-/** CTA-Text für Heute / Listen */
+/** CTA-Text für Heute / Listen / Detail */
 export function akquiseActionLabel(status: string): string {
   switch (status) {
     case "neu":
-      return "Mail vorbereiten";
+      return "E-Mail vorbereiten";
     case "entwurf":
       return "Entwurf öffnen";
     case "gesendet":
     case "antwort_offen":
       return "Nachfassen";
     case "interesse":
+      return "Antwort vorbereiten";
     case "rueckfrage":
-      return "Antwort da";
+      return "Rückfrage klären";
+    case "zusage":
+      return "Als Kunde übernehmen";
     default:
       return LEAD_STATUS_LABELS[status] || "Öffnen";
   }
+}
+
+/** Kurzer KI-/Regelhinweis neben der Hauptaktion */
+export function akquiseSuggestion(opts: {
+  status: string;
+  industry?: string | null;
+  needHint?: string | null;
+  city?: string | null;
+  distanceKm?: number | null;
+  followUpAt?: string | null;
+}): { title: string; reason: string } | null {
+  const near =
+    opts.distanceKm != null && opts.distanceKm <= 5
+      ? ` Nur ${String(opts.distanceKm).replace(".", ",")} km entfernt.`
+      : "";
+  if (opts.status === "neu") {
+    return {
+      title: "Vorschlag",
+      reason: `Erstkontakt mit Fokus auf ${opts.needHint || "Service"}${
+        opts.industry ? ` (${opts.industry})` : ""
+      }.${near}`,
+    };
+  }
+  if (opts.status === "antwort_offen" || opts.status === "gesendet") {
+    return {
+      title: "Vorschlag",
+      reason: opts.followUpAt
+        ? "Wiedervorlage fällig – kurz nachfassen und Termin anbieten."
+        : "Noch keine Antwort – freundlich nachfassen.",
+    };
+  }
+  if (opts.status === "interesse" || opts.status === "rueckfrage") {
+    return {
+      title: "Vorschlag",
+      reason: "Antwort liegt vor – Offerte wählen oder Rückfrage klären.",
+    };
+  }
+  return null;
+}
+
+export function parseGarageServices(servicesText?: string | null): string[] {
+  if (!servicesText?.trim()) {
+    return [
+      "Service und Unterhalt",
+      "Radwechsel",
+      "Reifenmontage",
+      "Reifenhotel",
+      "Innenreinigung",
+    ];
+  }
+  return servicesText
+    .split(/[,;\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 export const PRIORITY_LABELS: Record<string, string> = {

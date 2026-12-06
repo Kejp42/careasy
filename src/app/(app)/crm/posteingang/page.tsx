@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/auth";
 import { LEAD_STATUS_LABELS, leadDisplayName } from "@/lib/crm";
 import { sql } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { AreaTabs, AKQUISE_TABS } from "@/components/AreaTabs";
 
 export default async function PosteingangPage({
   searchParams,
@@ -53,6 +54,7 @@ export default async function PosteingangPage({
           </Link>
         }
       />
+      <AreaTabs items={AKQUISE_TABS} activeHref="/crm/posteingang" />
       {params.ok ? (
         <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
           Zuordnung gespeichert.

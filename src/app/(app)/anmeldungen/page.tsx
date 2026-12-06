@@ -4,6 +4,7 @@ import { assignCheckinAction } from "@/lib/actions/checkin";
 import { requireSession } from "@/lib/auth";
 import { sql, sqlOne } from "@/lib/db";
 import { customerDisplayName, formatDateTime } from "@/lib/format";
+import { AreaTabs, WERKSTATT_TABS } from "@/components/AreaTabs";
 
 export default async function AnmeldungenPage() {
   const session = await requireSession();
@@ -55,6 +56,7 @@ export default async function AnmeldungenPage() {
           ) : null
         }
       />
+      <AreaTabs items={WERKSTATT_TABS} activeHref="/anmeldungen" />
       {token ? (
         <p className="mb-4 rounded-lg bg-slate-50 px-3 py-2 text-sm">
           Empfangs-QR-Link:{" "}

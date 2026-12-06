@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { customerDisplayName } from "@/lib/format";
+import { AreaTabs, KUNDEN_TABS } from "@/components/AreaTabs";
 
 export default async function FahrzeugePage() {
   const session = await requireSession();
@@ -30,14 +31,15 @@ export default async function FahrzeugePage() {
   return (
     <div>
       <PageHeader
-        title="Fahrzeuge"
-        subtitle="Alle Fahrzeuge der Demo-Garage"
+        title="Kundenfahrzeuge"
+        subtitle="Fahrzeuge aus Kundenakten"
         actions={
           <Link className="btn-primary" href="/kunden">
             Über Kunde anlegen
           </Link>
         }
       />
+      <AreaTabs items={KUNDEN_TABS} activeHref="/fahrzeuge" />
       <div className="panel overflow-x-auto">
         <table className="table">
           <thead>

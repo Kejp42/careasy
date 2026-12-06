@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AreaTabs, FAHRZEUGE_TABS } from "@/components/AreaTabs";
 import { PageHeader, Empty, StatusBadge } from "@/components/ui";
 import { saveRegistrationScanAction } from "@/lib/actions/registration";
 import { requireSession } from "@/lib/auth";
@@ -26,8 +27,14 @@ export default async function AusweisPage() {
     <div>
       <PageHeader
         title="Fahrzeugausweis"
-        subtitle="Kamera/Upload · Felder prüfen · unsichere markieren · VIN/Stammnummer suchen"
+        subtitle="Ausweisfoto oder manuell · Prüfung · gleiche Fahrzeugakte"
+        actions={
+          <Link className="btn-secondary" href="/bestand/neu">
+            Manuell erfassen
+          </Link>
+        }
       />
+      <AreaTabs items={FAHRZEUGE_TABS} activeHref="/ausweis" />
       <form action={saveRegistrationScanAction} className="panel grid gap-3 md:grid-cols-2">
         <label className="text-sm md:col-span-2">
           Bild-URL (Demo/Upload-Pfad)
